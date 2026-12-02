@@ -1,0 +1,16 @@
+name: tmp-s158-video
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-s158-video.yml'
+jobs:
+  place:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and place video
+        run: curl -L -o videos/s158-robot.mp4 "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-s158-video/s158-robot.mp4"
+      - name: Commit and push
+        run: git config user.name "hyj19970101-ai" && git config user.email "hyj19970101-ai@users.noreply.github.com" && git add -A && git commit -m "Add s158 robot video" || echo "nothing to commit" && git push || (git pull --rebase && git push)
