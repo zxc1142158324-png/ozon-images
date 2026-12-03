@@ -1,0 +1,34 @@
+name: tmp-unzip-s165-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s165-cheaper-cheaper --pattern "s165-cheaper-cheaper.zip" --dir /tmp
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/s165-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          rm -f /tmp/s165-cheaper-cheaper.zip
+          echo "Files in g2-cheaper-cheaper:"
+          ls g2-cheaper-cheaper/ | wc -l
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-cheaper-cheaper/
+          git commit -m "Add s165 CHEAPER CHEAPER images to g2-cheaper-cheaper" || echo "nothing to commit"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main && git push origin main && break
+            echo "push attempt $i failed; retrying in 30s"
+            sleep 30
+          done
