@@ -1,0 +1,47 @@
+name: tmp-unzip-s161-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/tmp-unzip-s161-cheaper-cheaper.yml
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/dl
+          gh release download tmp-s161-cheaper-cheaper --pattern "s161-cheaper-cheaper.zip" --dir /tmp/dl --repo ${{ github.repository }}
+          ls -lh /tmp/dl
+      - name: Unzip to g2-cheaper-cheaper
+        run: |
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/dl/s161-cheaper-cheaper.zip -d g2-cheaper-cheaper
+          echo "s161 files: $(ls -1 g2-cheaper-cheaper/s161-cheaper-cheaper-*.jpg | wc -l)"
+          test "$(ls -1 g2-cheaper-cheaper/s161-cheaper-cheaper-*.jpg | wc -l)" -eq 33
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Add s161-cheaper-cheaper images (33 files)"
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase origin main; then
+              if git push origin main; then echo "Pushed successfully"; exit 0; fi
+            else
+              git rebase --abort || true
+            fi
+            if [ "$i" -lt 6 ]; then echo "Attempt $i failed, waiting 30s..."; sleep 30; fi
+          done
+          echo "Failed to push after 6 attempts"; exit 1
