@@ -1,0 +1,36 @@
+name: tmp-unzip-s164-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/dl
+          gh release download tmp-s164-the-morvn --repo zxc1142158324-png/ozon-images --pattern 's164-the-morvn.zip' --dir /tmp/dl
+          ls -l /tmp/dl
+      - name: Unzip directly into g2-the-morvn
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/dl/s164-the-morvn.zip -d g2-the-morvn/
+          ls g2-the-morvn | wc -l
+          ls g2-the-morvn
+      - name: Commit and push with retries
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-the-morvn
+          git status --short
+          git commit -m "Add s164 The Morvn images (28 files)" || exit 0
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main && git push origin main && break || sleep 30
+          done
