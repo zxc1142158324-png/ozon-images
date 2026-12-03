@@ -1,0 +1,57 @@
+name: tmp-unzip-s161-komfort-life
+
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-unzip-s161-komfort-life.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/zipdl
+          gh release download tmp-s161-komfort-life --pattern 's161-komfort-life.zip' --dir /tmp/zipdl
+          ls -la /tmp/zipdl
+      - name: Unzip into g2-komfort-life
+        run: |
+          mkdir -p g2-komfort-life
+          unzip -o /tmp/zipdl/s161-komfort-life.zip -d g2-komfort-life/
+          echo "file count: $(ls g2-komfort-life | wc -l)"
+          ls g2-komfort-life
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add g2-komfort-life images (s161-komfort-life)"
+          pushed=0
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main || true
+            if git push origin main; then
+              pushed=1
+              echo "Pushed on attempt $i"
+              break
+            fi
+            echo "Push attempt $i failed, retrying in 30s..."
+            sleep 30
+          done
+          if [ "$pushed" = "0" ]; then
+            echo "Failed to push after 6 attempts"
+            exit 1
+          fi
