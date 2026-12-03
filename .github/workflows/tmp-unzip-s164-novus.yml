@@ -1,0 +1,48 @@
+name: tmp-unzip-s164-novus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset and unzip into g2-novus
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p g2-novus
+          gh release download tmp-s164-novus --pattern 's164-novus.zip' --dir /tmp/dl
+          unzip -o /tmp/dl/s164-novus.zip -d g2-novus/
+          ls g2-novus/ | head -50
+          git status --short
+      - name: Commit and push with retries
+        run: |
+          set -e
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-novus/
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git commit -m "Add Novus batch s164 images (28 files)"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main || true
+            if git push origin main; then
+              echo "Push succeeded on attempt $i"
+              exit 0
+            fi
+            echo "Push attempt $i failed, sleeping 30s"
+            sleep 30
+          done
+          echo "Push failed after 6 attempts"
+          exit 1
