@@ -1,0 +1,37 @@
+name: tmp-unzip-s165-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/s165dl
+          gh release download tmp-s165-komfort-life --pattern 's165-komfort-life.zip' --dir /tmp/s165dl
+          ls -lh /tmp/s165dl
+      - name: Unzip into g2-komfort-life
+        run: |
+          mkdir -p g2-komfort-life
+          unzip -o /tmp/s165dl/s165-komfort-life.zip -d g2-komfort-life/
+          ls g2-komfort-life/s165-komfort-life-*.jpg | wc -l
+          ls g2-komfort-life
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-komfort-life
+          git status --short
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s165-komfort-life images (26) to g2-komfort-life"
+          for i in 1 2 3 4 5 6; do git pull --rebase origin main && git push origin main && break || { echo "Push attempt $i failed, retrying in 30s"; sleep 30; }; done
