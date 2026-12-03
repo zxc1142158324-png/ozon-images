@@ -1,0 +1,43 @@
+name: tmp-unzip-s162-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/dl
+          gh release download tmp-s162-the-morvn --pattern 's162-the-morvn.zip' --dir /tmp/dl
+          ls -lh /tmp/dl
+      - name: Unzip into g2-the-morvn
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/dl/s162-the-morvn.zip -d g2-the-morvn
+          ls -1 g2-the-morvn | head -50
+          echo "count: $(ls -1 g2-the-morvn/s162-the-morvn-*.jpg | wc -l)"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add s162-the-morvn images to g2-the-morvn"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main && git push origin main && break
+            echo "push attempt $i failed, retrying in 30s..."
+            sleep 30
+          done
