@@ -1,0 +1,41 @@
+name: tmp-unzip-s162-video
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copy-video:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset and copy to videos/
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p videos
+          gh release download tmp-s162-video --pattern "s162-helicopter.mp4" --dir /tmp/video-dl --clobber
+          cp /tmp/video-dl/s162-helicopter.mp4 videos/s162-helicopter.mp4
+          ls -lh videos/s162-helicopter.mp4
+          SIZE=$(stat -c%s videos/s162-helicopter.mp4)
+          echo "size=$SIZE"
+          test "$SIZE" = "1769688"
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add videos/s162-helicopter.mp4
+          git commit -m "Add videos/s162-helicopter.mp4" || echo "Nothing to commit"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase || { git rebase --abort || true; }
+            if git push; then
+              echo "Push succeeded on attempt $i"
+              break
+            fi
+            echo "Push attempt $i failed, waiting 30s before retry"
+            sleep 30
+          done
+          git push
