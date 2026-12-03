@@ -1,0 +1,50 @@
+name: tmp-unzip-s164-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and unzip into g2-morvn-shop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p g2-morvn-shop
+          rm -f /tmp/s164-morvn-shop.zip
+          gh release download tmp-s164-morvn-shop --pattern "s164-morvn-shop.zip" --dir /tmp
+          unzip -o /tmp/s164-morvn-shop.zip -d g2-morvn-shop/
+          echo "Files in g2-morvn-shop:"
+          ls -1 g2-morvn-shop/
+          echo "Count:"
+          ls -1 g2-morvn-shop/ | wc -l
+      - name: Commit and push images
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-morvn-shop/
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add s164 Morvn Shop images (28)"
+          success=0
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase origin main && git push origin main; then
+              success=1
+              break
+            fi
+            echo "Push attempt $i failed, retrying in 30s..."
+            sleep 30
+          done
+          if [ "$success" -eq 0 ]; then
+            echo "Push failed after 6 attempts"
+            exit 1
+          fi
