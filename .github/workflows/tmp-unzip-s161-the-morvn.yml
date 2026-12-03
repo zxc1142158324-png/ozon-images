@@ -1,0 +1,37 @@
+name: tmp-unzip-s161-the-morvn
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-s161-the-morvn --pattern 's161-the-morvn.zip' --repo zxc1142158324-png/ozon-images
+      - name: Unzip to g2-the-morvn
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o s161-the-morvn.zip -d g2-the-morvn
+          echo "files in g2-the-morvn:"
+          ls g2-the-morvn | wc -l
+          ls g2-the-morvn
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Add s161-the-morvn images (33 files)" || exit 0
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase origin main && git push origin main; then
+              echo "push succeeded on attempt $i"
+              break
+            fi
+            echo "push attempt $i failed, retrying in 30s"
+            sleep 30
+          done
+          if [ -n "$(git log origin/main..HEAD --oneline)" ]; then echo "push did not succeed after 6 attempts"; exit 1; fi
