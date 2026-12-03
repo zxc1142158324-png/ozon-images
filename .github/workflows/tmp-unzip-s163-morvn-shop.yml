@@ -1,0 +1,47 @@
+name: tmp-unzip-s163-morvn-shop
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/tmp-unzip-s163-morvn-shop.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/dl
+          gh release download tmp-s163-morvn-shop --pattern 's163-morvn-shop.zip' --dir /tmp/dl --repo zxc1142158324-png/ozon-images
+          ls -lh /tmp/dl
+      - name: Unzip to g2-morvn-shop
+        run: |
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/dl/s163-morvn-shop.zip -d g2-morvn-shop
+          ls g2-morvn-shop
+          echo "file count: $(ls g2-morvn-shop | wc -l)"
+      - name: Commit and push with retry
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Add g2-morvn-shop images from s163-morvn-shop.zip (28 images)"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main || git rebase --abort || true
+            if git push origin main; then echo "Push succeeded on attempt $i"; exit 0; fi
+            echo "Push failed on attempt $i, waiting 30s..."
+            sleep 30
+          done
+          echo "Push failed after 6 attempts"
+          exit 1
