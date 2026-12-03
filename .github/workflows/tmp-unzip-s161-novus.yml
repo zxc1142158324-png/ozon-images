@@ -1,0 +1,47 @@
+name: tmp-unzip-s161-novus
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unzip release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s161-novus --pattern "s161-novus.zip" --clobber
+          mkdir -p g2-novus
+          unzip -o s161-novus.zip -d g2-novus/
+          rm -f s161-novus.zip
+          echo "Files in g2-novus:"
+          ls -1 g2-novus
+          echo "Count:"
+          ls -1 g2-novus | wc -l
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add s161-novus images to g2-novus"
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase origin main; then
+              if git push origin main; then
+                echo "Push succeeded on attempt $i"
+                exit 0
+              fi
+            else
+              git rebase --abort || true
+            fi
+            echo "Attempt $i failed, retrying in 30s"
+            sleep 30
+          done
+          echo "Push failed after 6 attempts"
+          exit 1
