@@ -10,7 +10,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Download release asset and unzip
-        run: curl -L -o s159-cheaper-cheaper.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-s159-cheaper/s159-cheaper-cheaper.zip" && unzip -o s159-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+      - name: Move s159 images up one level
+        run: mv g2-cheaper-cheaper/g2-cheaper-cheaper/*.jpg g2-cheaper-cheaper/ && rmdir g2-cheaper-cheaper/g2-cheaper-cheaper && ls g2-cheaper-cheaper/ | grep -c '^s159-cheaper-cheaper-' 
       - name: Commit and push
-        run: git config user.name "hyj19970101-ai" && git config user.email "hyj19970101-ai@users.noreply.github.com" && git add -A && git commit -m "Add s159 cheaper-cheaper images" || echo "nothing to commit" && git push || (git pull --rebase && git push)
+        run: git config user.name "hyj19970101-ai" && git config user.email "hyj19970101-ai@users.noreply.github.com" && git add -A && git commit -m "Move s159 cheaper-cheaper images to g2-cheaper-cheaper" || echo "nothing to commit" && git push || (git pull --rebase && git push)
