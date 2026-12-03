@@ -1,0 +1,43 @@
+name: tmp-unzip-s165-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and unzip into g2-the-morvn
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p /tmp/dl g2-the-morvn
+          for i in 1 2 3 4 5 6; do
+            if gh release download tmp-s165-the-morvn --pattern "s165-the-morvn.zip" --dir /tmp/dl --clobber; then
+              break
+            fi
+            sleep 30
+          done
+          unzip -o /tmp/dl/s165-the-morvn.zip -d g2-the-morvn/
+          rm -f /tmp/dl/s165-the-morvn.zip
+          echo "files in g2-the-morvn:"
+          ls g2-the-morvn
+      - name: Commit and push images
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-the-morvn
+          git status --short
+          git commit -m "Add s165 The Morvn images (26 files)" || echo "nothing to commit"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main || true
+            if git push origin main; then
+              break
+            fi
+            sleep 30
+          done
