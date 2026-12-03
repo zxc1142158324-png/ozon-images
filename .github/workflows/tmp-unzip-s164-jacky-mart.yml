@@ -1,0 +1,37 @@
+name: tmp-unzip-s164-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s164-jacky-mart --pattern "s164-jacky-mart.zip" --dir /tmp --clobber
+      - name: Unzip directly into g2-jacky-mart
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s164-jacky-mart.zip -d g2-jacky-mart/
+          ls -1 g2-jacky-mart | wc -l
+          ls -1 g2-jacky-mart
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-jacky-mart
+          git status --short
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s164 Jacky Mart images (28 files)"
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase origin main && git push origin main; then
+              echo "Push succeeded on attempt $i"
+              break
+            fi
+            echo "Push attempt $i failed, retrying in 30s"
+            sleep 30
+          done
+          git log --oneline -3
