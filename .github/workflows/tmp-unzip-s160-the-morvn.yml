@@ -1,0 +1,23 @@
+name: tmp-unzip-s160-the-morvn
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-s160-the-morvn --pattern 's160-the-morvn.zip' --dir /tmp/rel
+      - name: Unzip and commit
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/rel/s160-the-morvn.zip -d g2-the-morvn/
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-the-morvn/
+          git commit -m "Add s160 the-morvn images" || echo "nothing to commit"
+          for i in 1 2 3 4 5 6; do git push && break || { sleep 30; git pull --rebase; }; done
