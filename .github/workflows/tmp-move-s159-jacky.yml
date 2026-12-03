@@ -1,0 +1,24 @@
+name: tmp-move-s159-jacky
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-move-s159-jacky.yml'
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move images up and remove root zip
+        run: |
+          mv g2-jacky-mart/g2-jacky-mart/*.jpg g2-jacky-mart/
+          rmdir g2-jacky-mart/g2-jacky-mart
+          rm -f s159-jacky-mart.zip
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add -A
+          git commit -m "Move s159 jacky-mart images to g2-jacky-mart and remove root zip" || echo "nothing to commit"
+          git push || (git pull --rebase && git push)
