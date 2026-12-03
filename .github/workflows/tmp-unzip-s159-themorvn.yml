@@ -10,7 +10,11 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Download release asset and unzip
-        run: curl -L -o s159-the-morvn.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-s159-themorvn/s159-the-morvn.zip" && unzip -o s159-the-morvn.zip -d g2-the-morvn/
+      - name: Move s159 images up and remove zip
+        run: |
+          mv g2-the-morvn/g2-the-morvn/s159-the-morvn-*.jpg g2-the-morvn/
+          rmdir g2-the-morvn/g2-the-morvn
+          rm -f s159-the-morvn.zip
+          ls g2-the-morvn/s159-the-morvn-*.jpg | wc -l
       - name: Commit and push
-        run: git config user.name "hyj19970101-ai" && git config user.email "hyj19970101-ai@users.noreply.github.com" && git add -A && git commit -m "Add s159 the-morvn images" || echo "nothing to commit" && git push || (git pull --rebase && git push)
+        run: git config user.name "hyj19970101-ai" && git config user.email "hyj19970101-ai@users.noreply.github.com" && git add -A && git commit -m "Move s159 the-morvn images to g2-the-morvn and remove zip" || echo "nothing to commit" && git push || (git pull --rebase && git push)
