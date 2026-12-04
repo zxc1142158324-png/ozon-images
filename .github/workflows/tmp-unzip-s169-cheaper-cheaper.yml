@@ -1,0 +1,45 @@
+name: tmp-unzip-s169-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s169
+          gh release download tmp-s169-cheaper-cheaper --repo zxc1142158324-png/ozon-images --pattern 's169-cheaper-cheaper.zip' --dir /tmp/s169
+          ls -l /tmp/s169
+      - name: Extract into g2-cheaper-cheaper
+        run: |
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/s169/s169-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          ls -l g2-cheaper-cheaper/s169-cheaper-cheaper-*.jpg
+          echo "file count: $(ls g2-cheaper-cheaper/s169-cheaper-cheaper-*.jpg | wc -l)"
+          test "$(ls g2-cheaper-cheaper/s169-cheaper-cheaper-*.jpg | wc -l)" -eq 4
+      - name: Commit and push with retry
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-cheaper-cheaper/s169-cheaper-cheaper-01.jpg g2-cheaper-cheaper/s169-cheaper-cheaper-02.jpg g2-cheaper-cheaper/s169-cheaper-cheaper-03.jpg g2-cheaper-cheaper/s169-cheaper-cheaper-04.jpg
+          git status --short
+          git commit -m "Add SKU #169 CHEAPER CHEAPER images (s169-cheaper-cheaper-01..04)" || echo "Nothing to commit"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main || true
+            if git push origin main; then
+              echo "Push succeeded on attempt $i"
+              break
+            fi
+            echo "Push attempt $i failed, waiting 30s before retry"
+            sleep 30
+          done
+          git log --oneline -3
+          ls -l g2-cheaper-cheaper/s169-cheaper-cheaper-*.jpg
