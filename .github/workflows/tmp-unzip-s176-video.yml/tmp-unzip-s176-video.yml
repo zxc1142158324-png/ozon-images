@@ -1,0 +1,55 @@
+name: tmp-unzip-s176-video
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  place-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout videos only
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            videos
+      - name: Download Release asset and place video
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p videos
+          gh release download tmp-s176-video --pattern "s176-video.mp4" --dir /tmp --clobber
+          cp /tmp/s176-video.mp4 videos/s176-brushes.mp4
+          ACTUAL="$(stat -c%s videos/s176-brushes.mp4)"
+          echo "size=$ACTUAL"
+          test "$ACTUAL" = "3469214"
+          ls -lh videos/s176-brushes.mp4
+      - name: Commit only videos/s176-brushes.mp4
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add videos/s176-brushes.mp4
+          git status --porcelain
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add videos/s176-brushes.mp4 for SKU #176"
+          git pull --rebase
+          for i in 1 2 3 4 5 6; do
+            if git push; then
+              echo "Push succeeded on attempt $i"
+              break
+            fi
+            echo "Push attempt $i failed"
+            if [ "$i" = "6" ]; then
+              exit 1
+            fi
+            sleep 30
+            git pull --rebase || true
+          done
