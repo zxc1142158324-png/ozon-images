@@ -1,0 +1,75 @@
+name: tmp-unzip-s173-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip-s173:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download Release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s173-morvn-shop --pattern "s173-morvn-shop.zip" --dir /tmp/s173-asset
+          ls -lh /tmp/s173-asset/
+      - name: Extract and verify 20 files
+        run: |
+          mkdir -p g2-morvn-shop /tmp/s173-extract
+          unzip -o /tmp/s173-asset/s173-morvn-shop.zip -d /tmp/s173-extract
+          count=0
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do
+            src=""
+            if [ -f "/tmp/s173-extract/s173-morvn-shop-$i.jpg" ]; then
+              src="/tmp/s173-extract/s173-morvn-shop-$i.jpg"
+            else
+              found="$(find /tmp/s173-extract -type f -name "s173-morvn-shop-$i.jpg" | head -n 1)"
+              if [ -n "$found" ]; then
+                src="$found"
+              fi
+            fi
+            if [ -z "$src" ]; then
+              echo "Missing s173-morvn-shop-$i.jpg"
+              exit 1
+            fi
+            cp "$src" "g2-morvn-shop/s173-morvn-shop-$i.jpg"
+            count=$((count + 1))
+          done
+          echo "Found $count of 20 files"
+          if [ "$count" -ne 20 ]; then
+            echo "Expected 20 files, found $count"
+            exit 1
+          fi
+          ls -1 g2-morvn-shop/s173-morvn-shop-*.jpg
+      - name: Commit only the 20 files and push with retries
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do
+            git add "g2-morvn-shop/s173-morvn-shop-$i.jpg"
+          done
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add SKU 173 Morvn Shop images (s173-morvn-shop-01..20)"
+          git pull --rebase
+          for attempt in 1 2 3 4 5 6; do
+            if git push; then
+              echo "Push succeeded on attempt $attempt"
+              break
+            fi
+            echo "Push failed on attempt $attempt"
+            if [ "$attempt" -eq 6 ]; then
+              echo "Push failed after 6 attempts"
+              exit 1
+            fi
+            sleep 30
+            git pull --rebase || true
+          done
