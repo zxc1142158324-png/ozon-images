@@ -1,0 +1,46 @@
+name: tmp-unzip-s190-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download Release asset and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/s190
+          gh release download tmp-s190-morvn-shop --repo zxc1142158324-png/ozon-images --pattern 's190-morvn-shop.zip' --dir /tmp/s190
+          ls -l /tmp/s190/s190-morvn-shop.zip
+          echo "d2c0805f58a4ba9283444db70d096849  /tmp/s190/s190-morvn-shop.zip" | md5sum -c -
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/s190/s190-morvn-shop.zip -d g2-morvn-shop/
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21; do test -f "g2-morvn-shop/s190-morvn-shop-${i}.jpg" || { echo "missing s190-morvn-shop-${i}.jpg"; exit 1; }; done
+          ls -1 g2-morvn-shop/
+      - name: Commit only the 21 files
+        run: |
+          set -euo pipefail
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21; do git add "g2-morvn-shop/s190-morvn-shop-${i}.jpg"; done
+          git status --short
+          git commit -m "Add s190-morvn-shop images (SKU #190, Morvn Shop)" || echo "nothing to commit"
+          attempt=1
+          while [ $attempt -le 6 ]; do
+            git pull --rebase origin main || true
+            if git push origin HEAD:main; then echo "pushed on attempt $attempt"; exit 0; fi
+            echo "push attempt $attempt failed"
+            attempt=$((attempt + 1))
+            if [ $attempt -le 6 ]; then sleep 30; fi
+          done
+          echo "push failed after 6 attempts"
+          exit 1
