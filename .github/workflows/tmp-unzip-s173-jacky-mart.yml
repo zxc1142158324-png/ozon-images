@@ -48,8 +48,17 @@ jobs:
             exit 0
           fi
           git commit -m "Add SKU #173 Jacky Mart images (20 JPGs)"
-          git pull --rebase
           for attempt in 1 2 3 4 5 6; do
+            if git pull --rebase; then
+              echo "Pull/rebase succeeded on attempt ${attempt}"
+            else
+              echo "Pull/rebase failed on attempt ${attempt}"
+              if [ "${attempt}" -eq 6 ]; then
+                exit 1
+              fi
+              sleep 30
+              continue
+            fi
             if git push; then
               echo "Push succeeded on attempt ${attempt}"
               exit 0
