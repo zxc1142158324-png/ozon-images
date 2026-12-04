@@ -1,0 +1,54 @@
+name: tmp-unzip-s169-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip-s169:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset and unzip into g2-jacky-mart
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p g2-jacky-mart
+          gh release download tmp-s169-jacky-mart --pattern "s169-jacky-mart.zip" --dir /tmp --clobber
+          unzip -o /tmp/s169-jacky-mart.zip -d g2-jacky-mart/
+          echo "Extracted files:"
+          ls -l g2-jacky-mart/s169-jacky-mart-*.jpg
+          COUNT=$(ls g2-jacky-mart/s169-jacky-mart-*.jpg | wc -l)
+          echo "s169 file count: $COUNT"
+          test "$COUNT" -eq 4
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-jacky-mart/s169-jacky-mart-01.jpg g2-jacky-mart/s169-jacky-mart-02.jpg g2-jacky-mart/s169-jacky-mart-03.jpg g2-jacky-mart/s169-jacky-mart-04.jpg
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add SKU169 jacky-mart-01 to jacky-mart-04"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase || true
+            if git push; then
+              echo "Pushed successfully on attempt $i"
+              break
+            fi
+            echo "Push attempt $i failed, waiting 30s before retry"
+            if [ "$i" -eq 6 ]; then
+              echo "Push failed after 6 attempts"
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "Final commit:"
+          git log --oneline -1
+          ls -l g2-jacky-mart/s169-jacky-mart-*.jpg
