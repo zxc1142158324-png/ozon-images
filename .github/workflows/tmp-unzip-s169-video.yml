@@ -1,0 +1,42 @@
+name: tmp-unzip-s169-video
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p videos /tmp/batch
+          gh release download tmp-s169-video --pattern "s169-video.mp4" --dir /tmp/batch --clobber
+          mv /tmp/batch/s169-video.mp4 videos/s169-tire-gauge.mp4
+          echo "Downloaded file:"
+          ls -l videos/s169-tire-gauge.mp4
+          stat -c%s videos/s169-tire-gauge.mp4
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add videos/s169-tire-gauge.mp4
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add SKU 169 tire gauge video (s169-tire-gauge.mp4)"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main || true
+            if git push origin main; then
+              echo "Push succeeded on attempt $i"
+              exit 0
+            fi
+            echo "Push failed on attempt $i, retrying in 30s..."
+            sleep 30
+          done
+          echo "Push failed after 6 attempts"
+          exit 1
