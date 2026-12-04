@@ -1,0 +1,54 @@
+name: tmp-unzip-s188-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset and extract to g2-komfort-life
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-s188-komfort-life --pattern 's188-komfort-life.zip' --dir /tmp
+          test -f /tmp/s188-komfort-life.zip
+          test "$(stat -c%s /tmp/s188-komfort-life.zip)" = "2670575"
+          echo "49fd86eadb4a9c7d885519c8a70ab6fe  /tmp/s188-komfort-life.zip" | md5sum -c -
+          mkdir -p g2-komfort-life
+          unzip -o /tmp/s188-komfort-life.zip -d g2-komfort-life/
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21; do
+            test -f "g2-komfort-life/s188-komfort-life-$i.jpg" || { echo "missing s188-komfort-life-$i.jpg"; exit 1; }
+          done
+          test "$(ls g2-komfort-life/s188-komfort-life-*.jpg | wc -l)" = "21"
+          ls -l g2-komfort-life/s188-komfort-life-*.jpg
+      - name: Commit only the 21 JPGs and push with retries
+        run: |
+          set -euo pipefail
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21; do
+            git add "g2-komfort-life/s188-komfort-life-$i.jpg"
+          done
+          git status --short
+          git commit -m "Add s188-komfort-life images (21 JPGs) to g2-komfort-life/"
+          for attempt in 1 2 3 4 5 6; do
+            echo "Push attempt $attempt"
+            git pull --rebase origin main || { echo "git pull --rebase failed on attempt $attempt"; sleep 30; continue; }
+            if git push origin HEAD:main; then
+              echo "Push succeeded on attempt $attempt"
+              exit 0
+            fi
+            echo "Push failed on attempt $attempt; retrying in 30s..."
+            sleep 30
+          done
+          echo "Push failed after 6 attempts"
+          exit 1
