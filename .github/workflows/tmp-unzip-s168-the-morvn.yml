@@ -1,0 +1,44 @@
+name: tmp-unzip-s168-the-morvn
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p /tmp/s168
+          gh release download tmp-s168-the-morvn --pattern "s168-the-morvn.zip" --dir /tmp/s168
+          ls -l /tmp/s168
+          unzip -o /tmp/s168/s168-the-morvn.zip -d g2-the-morvn/
+          echo "--- s168 files in g2-the-morvn ---"
+          ls -1 g2-the-morvn/s168-the-morvn-*.jpg
+          COUNT=$(ls -1 g2-the-morvn/s168-the-morvn-*.jpg | wc -l)
+          echo "s168 file count: $COUNT"
+          if [ "$COUNT" -ne 28 ]; then echo "ERROR: expected 28 files, got $COUNT"; exit 1; fi
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-the-morvn/
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s168 The Morvn images (28)"
+          PUSHED=0
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main || true
+            if git push origin main; then PUSHED=1; echo "Push succeeded on attempt $i"; break; fi
+            echo "Push failed on attempt $i, retrying in 30s"
+            sleep 30
+          done
+          if [ "$PUSHED" -ne 1 ]; then echo "ERROR: push failed after 6 attempts"; exit 1; fi
+          git log --oneline -3
+          echo "Final s168 file count: $(ls -1 g2-the-morvn/s168-the-morvn-*.jpg | wc -l)"
