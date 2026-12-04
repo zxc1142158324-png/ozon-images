@@ -1,0 +1,67 @@
+name: tmp-unzip-s187-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download Release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/s187-download
+          gh release download tmp-s187-morvn-shop --pattern s187-morvn-shop.zip --dir /tmp/s187-download --repo zxc1142158324-png/ozon-images
+          ls -l /tmp/s187-download/s187-morvn-shop.zip
+          test "$(stat -c%s /tmp/s187-download/s187-morvn-shop.zip)" = "5525305"
+          echo "7468236d25eab14c278a55f3363fd049  /tmp/s187-download/s187-morvn-shop.zip" | md5sum -c -
+
+      - name: Unzip and verify 10 JPGs
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/s187-extract
+          mkdir -p /tmp/s187-extract g2-morvn-shop
+          unzip -o /tmp/s187-download/s187-morvn-shop.zip -d /tmp/s187-extract
+          count=0
+          for i in 01 02 03 04 05 06 07 08 09 10; do
+            test -f "/tmp/s187-extract/s187-morvn-shop-$i.jpg"
+            cp "/tmp/s187-extract/s187-morvn-shop-$i.jpg" "g2-morvn-shop/s187-morvn-shop-$i.jpg"
+            count=$((count + 1))
+          done
+          test "$count" = "10"
+          ls -1 g2-morvn-shop/s187-morvn-shop-*.jpg | wc -l
+
+      - name: Commit only the 10 JPGs and push with retries
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07 08 09 10; do
+            git add "g2-morvn-shop/s187-morvn-shop-$i.jpg"
+          done
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add SKU #187 Morvn Shop images (10 JPGs) to g2-morvn-shop"
+          pushed=0
+          for attempt in 1 2 3 4 5 6; do
+            if git pull --rebase origin main && git push origin main; then
+              pushed=1
+              break
+            fi
+            echo "Push attempt $attempt failed, retrying in 30s..."
+            sleep 30
+          done
+          test "$pushed" = "1"
