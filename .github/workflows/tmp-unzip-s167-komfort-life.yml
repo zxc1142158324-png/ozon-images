@@ -1,0 +1,43 @@
+name: tmp-unzip-s167-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset and unzip into g2-komfort-life
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p /tmp/dl g2-komfort-life
+          gh release download tmp-s167-komfort-life --repo zxc1142158324-png/ozon-images --pattern 's167-komfort-life.zip' --dir /tmp/dl
+          unzip -o /tmp/dl/s167-komfort-life.zip -d g2-komfort-life/
+          echo "Files in g2-komfort-life:"
+          ls g2-komfort-life/
+          echo "Count: $(ls g2-komfort-life/ | wc -l)"
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life/
+          git status --short
+          git commit -m "Add s167-komfort-life images (Komfort Life)" || echo "nothing to commit"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase || true
+            if git push; then
+              echo "push succeeded on attempt $i"
+              break
+            fi
+            echo "push failed on attempt $i, retrying in 30s"
+            sleep 30
+          done
