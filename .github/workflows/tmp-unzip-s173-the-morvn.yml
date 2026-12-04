@@ -1,0 +1,78 @@
+name: tmp-unzip-s173-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download release asset with gh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/s173
+          gh release download tmp-s173-the-morvn --repo zxc1142158324-png/ozon-images --pattern 's173-the-morvn.zip' --dir /tmp/s173
+
+      - name: Extract into g2-the-morvn and verify 20 of 20
+        run: |
+          set -euo pipefail
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/s173/s173-the-morvn.zip -d g2-the-morvn
+          found=0
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do
+            if [ -f "g2-the-morvn/s173-the-morvn-$i.jpg" ]; then
+              found=$((found + 1))
+            else
+              echo "Missing: g2-the-morvn/s173-the-morvn-$i.jpg"
+            fi
+          done
+          echo "Found $found of 20 files"
+          if [ "$found" -ne 20 ]; then
+            echo "ERROR: expected 20 files, found $found"
+            exit 1
+          fi
+
+      - name: Commit only the 20 files
+        run: |
+          set -euo pipefail
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do
+            git add "g2-the-morvn/s173-the-morvn-$i.jpg"
+          done
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit"
+            exit 0
+          fi
+          git commit -m "Add SKU #173 The Morvn images (s173-the-morvn-01..20)"
+
+      - name: Pull rebase and push with retries
+        run: |
+          set -euo pipefail
+          git pull --rebase
+          attempt=1
+          while [ $attempt -le 6 ]; do
+            if git push; then
+              echo "Push succeeded on attempt $attempt"
+              exit 0
+            fi
+            echo "Push attempt $attempt failed"
+            if [ $attempt -eq 6 ]; then
+              echo "ERROR: push failed after 6 attempts"
+              exit 1
+            fi
+            sleep 30
+            git pull --rebase || true
+            attempt=$((attempt + 1))
+          done
