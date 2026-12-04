@@ -1,0 +1,50 @@
+name: tmp-unzip-s171-video
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  move-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s171-video --pattern 's171-video.mp4' --dir /tmp/s171-download
+          ls -lh /tmp/s171-download/
+          test "$(stat -c%s /tmp/s171-download/s171-video.mp4)" = "4733439"
+          echo "7ccae4bdc471ba354c593aacc2cbec82  /tmp/s171-download/s171-video.mp4" | md5sum -c -
+      - name: Move video into place and commit
+        run: |
+          mkdir -p videos
+          mv /tmp/s171-download/s171-video.mp4 videos/s171-suction-hook.mp4
+          ls -lh videos/s171-suction-hook.mp4
+          test "$(stat -c%s videos/s171-suction-hook.mp4)" = "4733439"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add videos/s171-suction-hook.mp4
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit - file already present"
+            exit 0
+          fi
+          git commit -m "Add videos/s171-suction-hook.mp4 (SKU 171 vacuum suction hook video)"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main || true
+            if git push origin main; then
+              echo "Pushed videos/s171-suction-hook.mp4 on attempt $i"
+              exit 0
+            fi
+            echo "Push failed on attempt $i, waiting 30s before retry"
+            sleep 30
+          done
+          echo "Push failed after 6 attempts"
+          exit 1
