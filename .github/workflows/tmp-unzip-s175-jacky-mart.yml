@@ -1,0 +1,61 @@
+name: tmp-unzip-s175-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p g2-jacky-mart
+          gh release download tmp-s175-jacky-mart --pattern "s175-jacky-mart.zip" --dir /tmp
+          unzip -o /tmp/s175-jacky-mart.zip -d g2-jacky-mart
+          rm -f /tmp/s175-jacky-mart.zip
+          found=0
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22; do
+            if [ -f "g2-jacky-mart/s175-jacky-mart-${i}.jpg" ]; then
+              found=$((found + 1))
+            else
+              echo "Missing g2-jacky-mart/s175-jacky-mart-${i}.jpg"
+            fi
+          done
+          echo "Found ${found} of 22 files"
+          if [ "$found" -ne 22 ]; then
+            echo "Expected 22 files, found ${found}" >&2
+            exit 1
+          fi
+          ls -1 g2-jacky-mart/s175-jacky-mart-*.jpg
+      - name: Commit only the 22 JPGs and push with retries
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-jacky-mart/s175-jacky-mart-01.jpg g2-jacky-mart/s175-jacky-mart-02.jpg g2-jacky-mart/s175-jacky-mart-03.jpg g2-jacky-mart/s175-jacky-mart-04.jpg g2-jacky-mart/s175-jacky-mart-05.jpg g2-jacky-mart/s175-jacky-mart-06.jpg g2-jacky-mart/s175-jacky-mart-07.jpg g2-jacky-mart/s175-jacky-mart-08.jpg g2-jacky-mart/s175-jacky-mart-09.jpg g2-jacky-mart/s175-jacky-mart-10.jpg g2-jacky-mart/s175-jacky-mart-11.jpg g2-jacky-mart/s175-jacky-mart-12.jpg g2-jacky-mart/s175-jacky-mart-13.jpg g2-jacky-mart/s175-jacky-mart-14.jpg g2-jacky-mart/s175-jacky-mart-15.jpg g2-jacky-mart/s175-jacky-mart-16.jpg g2-jacky-mart/s175-jacky-mart-17.jpg g2-jacky-mart/s175-jacky-mart-18.jpg g2-jacky-mart/s175-jacky-mart-19.jpg g2-jacky-mart/s175-jacky-mart-20.jpg g2-jacky-mart/s175-jacky-mart-21.jpg g2-jacky-mart/s175-jacky-mart-22.jpg
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add SKU #175 Jacky Mart images (22 JPGs)"
+          git pull --rebase
+          for attempt in 1 2 3 4 5 6; do
+            if git push; then
+              echo "Push succeeded on attempt ${attempt}"
+              exit 0
+            fi
+            echo "Push failed on attempt ${attempt}, retrying in 30s..."
+            sleep 30
+            git pull --rebase || true
+          done
+          echo "Push failed after 6 attempts" >&2
+          exit 1
