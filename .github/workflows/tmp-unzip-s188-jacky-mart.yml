@@ -1,0 +1,51 @@
+name: tmp-unzip-s188-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip-s188-jacky-mart:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download Release asset and unzip to g2-jacky-mart
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-s188-jacky-mart --pattern "s188-jacky-mart.zip" --dir /tmp/s188
+          ls -l /tmp/s188/s188-jacky-mart.zip
+          test "$(stat -c%s /tmp/s188/s188-jacky-mart.zip)" = "2612593"
+          echo "072ee9e0e9a94a43121d688c742dccda  /tmp/s188/s188-jacky-mart.zip" | md5sum -c -
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s188/s188-jacky-mart.zip -d g2-jacky-mart/
+          if [ ! -f g2-jacky-mart/s188-jacky-mart-01.jpg ]; then find g2-jacky-mart -mindepth 2 -name "s188-jacky-mart-*.jpg" -exec mv -t g2-jacky-mart/ {} +; fi
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21; do test -f "g2-jacky-mart/s188-jacky-mart-$i.jpg" || { echo "Missing g2-jacky-mart/s188-jacky-mart-$i.jpg"; exit 1; }; done
+          test "$(find g2-jacky-mart -maxdepth 1 -name 's188-jacky-mart-*.jpg' | wc -l | tr -d ' ')" = "21"
+          ls -1 g2-jacky-mart/
+      - name: Commit only the 21 JPGs
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21; do git add "g2-jacky-mart/s188-jacky-mart-$i.jpg"; done
+          test "$(git diff --cached --name-only | wc -l | tr -d ' ')" = "21"
+          git status --porcelain
+          git commit -m "Add SKU #188 Jacky Mart images to g2-jacky-mart/ (21 JPGs)"
+      - name: Push with rebase and retries
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            git pull --rebase origin main
+            if git push origin main; then echo "Push succeeded on attempt $attempt"; exit 0; fi
+            echo "Push attempt $attempt failed, waiting 30s before retry"
+            sleep 30
+          done
+          echo "Push failed after 6 attempts"
+          exit 1
