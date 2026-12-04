@@ -1,0 +1,45 @@
+name: tmp-unzip-s187-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/s187
+          gh release download tmp-s187-jacky-mart --repo zxc1142158324-png/ozon-images --pattern 's187-jacky-mart.zip' --dir /tmp/s187
+          ls -lh /tmp/s187/s187-jacky-mart.zip
+          [ "$(stat -c%s /tmp/s187/s187-jacky-mart.zip)" = "5663121" ]
+          echo "5e6a06bef40ad227e49688cef6b98010  /tmp/s187/s187-jacky-mart.zip" | md5sum -c -
+      - name: Unzip and verify
+        run: |
+          set -euo pipefail
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s187/s187-jacky-mart.zip -d g2-jacky-mart
+          ls -l g2-jacky-mart
+          for i in 01 02 03 04 05 06 07 08 09 10; do test -f "g2-jacky-mart/s187-jacky-mart-$i.jpg" || { echo "missing s187-jacky-mart-$i.jpg"; exit 1; }; done
+          count=$(find g2-jacky-mart -maxdepth 1 -name 's187-jacky-mart-*.jpg' | wc -l)
+          echo "count=$count"
+          [ "$count" = "10" ]
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-jacky-mart/s187-jacky-mart-01.jpg g2-jacky-mart/s187-jacky-mart-02.jpg g2-jacky-mart/s187-jacky-mart-03.jpg g2-jacky-mart/s187-jacky-mart-04.jpg g2-jacky-mart/s187-jacky-mart-05.jpg g2-jacky-mart/s187-jacky-mart-06.jpg g2-jacky-mart/s187-jacky-mart-07.jpg g2-jacky-mart/s187-jacky-mart-08.jpg g2-jacky-mart/s187-jacky-mart-09.jpg g2-jacky-mart/s187-jacky-mart-10.jpg
+          git status --short
+          git commit -m "Add s187-jacky-mart images (10 JPGs)" || echo "nothing to commit"
+          n=0
+          until git pull --rebase && git push; do n=$((n+1)); if [ "$n" -ge 6 ]; then echo "push failed after 6 attempts"; exit 1; fi; sleep 30; done
