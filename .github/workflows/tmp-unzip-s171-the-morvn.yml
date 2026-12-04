@@ -1,0 +1,66 @@
+name: tmp-unzip-s171-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Configure git
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+      - name: Download release asset and extract
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p g2-the-morvn /tmp/s171dl
+          gh release download tmp-s171-the-morvn --pattern "s171-the-morvn.zip" --dir /tmp/s171dl --clobber
+          unzip -o /tmp/s171dl/s171-the-morvn.zip -d g2-the-morvn/
+          ls -l g2-the-morvn/ | grep s171-the-morvn || true
+      - name: Verify 30 files
+        run: |
+          set -e
+          count=0
+          missing=""
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+            if [ -f "g2-the-morvn/s171-the-morvn-${i}.jpg" ]; then
+              count=$((count + 1))
+            else
+              missing="$missing ${i}"
+            fi
+          done
+          echo "Found ${count} of 30 s171-the-morvn files"
+          if [ -n "${missing}" ]; then
+            echo "Missing:${missing}"
+            exit 1
+          fi
+          if [ "${count}" -ne 30 ]; then
+            echo "Count mismatch: ${count}"
+            exit 1
+          fi
+      - name: Commit and push with retry
+        run: |
+          set -e
+          git add g2-the-morvn/
+          git commit -m "Add sku-171 images for The Morvn (s171-the-morvn-01..30)" || echo "Nothing new to commit"
+          for attempt in 1 2 3 4 5 6; do
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "PUSHED on attempt ${attempt}"
+              git rev-parse HEAD
+              exit 0
+            fi
+            echo "Push attempt ${attempt} failed; waiting 30s before retry"
+            sleep 30
+          done
+          echo "Push failed after 6 attempts"
+          exit 1
