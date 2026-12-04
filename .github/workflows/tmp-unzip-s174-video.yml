@@ -1,0 +1,54 @@
+name: tmp-unzip-s174-video
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset and place video
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p videos
+          gh release download tmp-s174-video --repo "$GITHUB_REPOSITORY" --pattern "s174-video.mp4" --dir /tmp/s174-video-asset
+          cp /tmp/s174-video-asset/s174-video.mp4 videos/s174-video.mp4
+          test -f videos/s174-video.mp4
+          ACTUAL_SIZE=$(stat -c%s videos/s174-video.mp4)
+          echo "实际大小: $ACTUAL_SIZE 字节"
+          if [ "$ACTUAL_SIZE" != "4673238" ]; then
+            echo "大小不匹配：期望 4673238，实际 $ACTUAL_SIZE"
+            exit 1
+          fi
+      - name: Commit only the video file
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add videos/s174-video.mp4
+          if git diff --cached --quiet; then
+            echo "没有需要提交的更改"
+            exit 0
+          fi
+          git commit -m "Add SKU #174 video videos/s174-video.mp4"
+          git pull --rebase
+          for i in 1 2 3 4 5 6; do
+            if git push; then
+              echo "推送成功（第 $i 次尝试）"
+              exit 0
+            fi
+            echo "推送失败（第 $i 次尝试），30 秒后重试"
+            sleep 30
+            git pull --rebase || true
+          done
+          echo "推送在 6 次尝试后仍失败"
+          exit 1
