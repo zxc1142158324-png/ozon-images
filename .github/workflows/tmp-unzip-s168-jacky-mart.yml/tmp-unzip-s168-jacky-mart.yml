@@ -1,0 +1,32 @@
+name: tmp-unzip-s168-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s168-jacky-mart --repo zxc1142158324-png/ozon-images --pattern s168-jacky-mart.zip --dir /tmp
+          ls -lh /tmp/s168-jacky-mart.zip
+      - name: Extract into g2-jacky-mart
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s168-jacky-mart.zip -d g2-jacky-mart/
+          ls -1 g2-jacky-mart/s168-jacky-mart-*.jpg
+          test "$(ls -1 g2-jacky-mart/s168-jacky-mart-*.jpg | wc -l)" -eq 28
+      - name: Commit and push with retry
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-jacky-mart/
+          git status --short
+          git commit -m "Add s168 Jacky Mart images (28 files)" || echo "nothing to commit"
+          for i in 1 2 3 4 5 6; do git pull --rebase origin main && git push origin main && break || { echo "Push attempt $i failed, retrying in 30s"; sleep 30; }; done
+          git log --oneline -3
+          ls -1 g2-jacky-mart/s168-jacky-mart-*.jpg | wc -l
