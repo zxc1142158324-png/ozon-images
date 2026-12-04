@@ -1,0 +1,48 @@
+name: tmp-unzip-s189-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download, verify and unzip release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/s189
+          gh release download tmp-s189-jacky-mart --repo zxc1142158324-png/ozon-images --pattern 's189-jacky-mart.zip' --dir /tmp/s189
+          test "$(stat -c%s /tmp/s189/s189-jacky-mart.zip)" = "3637676"
+          echo "c792a9e7fbbe6da6dd765aa54822d428  /tmp/s189/s189-jacky-mart.zip" | md5sum -c -
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s189/s189-jacky-mart.zip -d g2-jacky-mart/
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+            test -s "g2-jacky-mart/s189-jacky-mart-$i.jpg"
+          done
+          test "$(ls g2-jacky-mart/s189-jacky-mart-*.jpg | wc -l)" = "30"
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+            git add "g2-jacky-mart/s189-jacky-mart-$i.jpg"
+          done
+          git status --porcelain
+          git commit -m "Add s189 Jacky Mart images (30 JPGs) to g2-jacky-mart/"
+          for attempt in 1 2 3 4 5 6; do
+            git pull --rebase
+            if git push; then
+              break
+            fi
+            if [ "$attempt" = "6" ]; then
+              echo "Push failed after 6 attempts"
+              exit 1
+            fi
+            sleep 30
+          done
