@@ -1,0 +1,45 @@
+name: tmp-unzip-s187-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/s187
+          gh release download tmp-s187-cheaper-cheaper --repo zxc1142158324-png/ozon-images --pattern 's187-cheaper-cheaper.zip' --dir /tmp/s187
+          ls -lh /tmp/s187/s187-cheaper-cheaper.zip
+          [ "$(stat -c%s /tmp/s187/s187-cheaper-cheaper.zip)" = "5541731" ]
+          echo "67e6b21da6263d0a02f72b64534d12ae  /tmp/s187/s187-cheaper-cheaper.zip" | md5sum -c -
+      - name: Unzip and verify
+        run: |
+          set -euo pipefail
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/s187/s187-cheaper-cheaper.zip -d g2-cheaper-cheaper
+          ls -l g2-cheaper-cheaper
+          for i in 01 02 03 04 05 06 07 08 09 10; do test -f "g2-cheaper-cheaper/s187-cheaper-cheaper-$i.jpg" || { echo "missing s187-cheaper-cheaper-$i.jpg"; exit 1; }; done
+          count=$(find g2-cheaper-cheaper -maxdepth 1 -name 's187-cheaper-cheaper-*.jpg' | wc -l)
+          echo "count=$count"
+          [ "$count" = "10" ]
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-cheaper-cheaper/s187-cheaper-cheaper-01.jpg g2-cheaper-cheaper/s187-cheaper-cheaper-02.jpg g2-cheaper-cheaper/s187-cheaper-cheaper-03.jpg g2-cheaper-cheaper/s187-cheaper-cheaper-04.jpg g2-cheaper-cheaper/s187-cheaper-cheaper-05.jpg g2-cheaper-cheaper/s187-cheaper-cheaper-06.jpg g2-cheaper-cheaper/s187-cheaper-cheaper-07.jpg g2-cheaper-cheaper/s187-cheaper-cheaper-08.jpg g2-cheaper-cheaper/s187-cheaper-cheaper-09.jpg g2-cheaper-cheaper/s187-cheaper-cheaper-10.jpg
+          git status --short
+          git commit -m "Add s187-cheaper-cheaper images (10 JPGs)" || echo "nothing to commit"
+          n=0
+          until git pull --rebase && git push; do n=$((n+1)); if [ "$n" -ge 6 ]; then echo "push failed after 6 attempts"; exit 1; fi; sleep 30; done
