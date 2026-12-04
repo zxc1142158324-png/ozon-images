@@ -1,0 +1,40 @@
+name: tmp-unzip-s168-komfort-life
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download and unzip s168-komfort-life
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p g2-komfort-life
+          gh release download tmp-s168-komfort-life --repo zxc1142158324-png/ozon-images --pattern 's168-komfort-life.zip' --dir /tmp/s168
+          unzip -o /tmp/s168/s168-komfort-life.zip -d g2-komfort-life/
+          ls -1 g2-komfort-life/s168-komfort-life-*.jpg
+          COUNT=$(ls -1 g2-komfort-life/s168-komfort-life-*.jpg | wc -l)
+          echo "s168 count: $COUNT"
+          if [ "$COUNT" -ne 28 ]; then echo "Expected 28 files, got $COUNT"; exit 1; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life/
+          git status --short
+          git commit -m "Add s168-komfort-life images (Komfort Life)"
+          PUSHED=false
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase || true
+            if git push; then PUSHED=true; echo "Push succeeded on attempt $i"; break; fi
+            echo "Push failed on attempt $i, waiting 30s"
+            sleep 30
+          done
+          if [ "$PUSHED" != "true" ]; then echo "Push failed after 6 attempts"; exit 1; fi
+          git log --oneline -3
+          ls -1 g2-komfort-life/s168-komfort-life-*.jpg | wc -l
