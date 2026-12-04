@@ -54,6 +54,7 @@ jobs:
           git pull --rebase
           pushed=0
           for attempt in 1 2 3 4 5 6; do
+            git pull --rebase || echo "pull --rebase failed before attempt $attempt"
             if git push; then
               echo "Push succeeded on attempt $attempt"
               pushed=1
