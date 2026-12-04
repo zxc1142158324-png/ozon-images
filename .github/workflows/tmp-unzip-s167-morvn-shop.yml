@@ -1,0 +1,31 @@
+name: tmp-unzip-s167-morvn-shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and unzip into g2-morvn-shop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          rm -rf /tmp/dl
+          mkdir -p /tmp/dl g2-morvn-shop
+          gh release download tmp-s167-morvn-shop --pattern "s167-morvn-shop.zip" --dir /tmp/dl --repo "$GITHUB_REPOSITORY"
+          unzip -o /tmp/dl/s167-morvn-shop.zip -d g2-morvn-shop/
+          ls -1 g2-morvn-shop | sort
+          echo "count: $(ls -1 g2-morvn-shop/s167-morvn-shop-*.jpg | wc -l)"
+      - name: Commit and push images
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop
+          git status --short
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Add s167 Morvn Shop images (30)"
+          for i in 1 2 3 4 5 6; do git pull --rebase && git push && break || sleep 30; done
