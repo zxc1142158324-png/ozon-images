@@ -1,0 +1,67 @@
+name: tmp-unzip-s182-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download Release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/s182-download
+          gh release download tmp-s182-komfort-life --pattern s182-komfort-life.zip --dir /tmp/s182-download --repo zxc1142158324-png/ozon-images
+          ls -l /tmp/s182-download/s182-komfort-life.zip
+          test "$(stat -c%s /tmp/s182-download/s182-komfort-life.zip)" = "9829434"
+          echo "daaebcbcddb41b6603f28cab5cacaeae  /tmp/s182-download/s182-komfort-life.zip" | md5sum -c -
+
+      - name: Unzip and verify 38 JPGs
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/s182-extract
+          mkdir -p /tmp/s182-extract g2-komfort-life
+          unzip -o /tmp/s182-download/s182-komfort-life.zip -d /tmp/s182-extract
+          count=0
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38; do
+            test -f "/tmp/s182-extract/s182-komfort-life-$i.jpg"
+            cp "/tmp/s182-extract/s182-komfort-life-$i.jpg" "g2-komfort-life/s182-komfort-life-$i.jpg"
+            count=$((count + 1))
+          done
+          test "$count" = "38"
+          ls -1 g2-komfort-life/s182-komfort-life-*.jpg | wc -l
+
+      - name: Commit only the 38 JPGs and push with retries
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38; do
+            git add "g2-komfort-life/s182-komfort-life-$i.jpg"
+          done
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add SKU #182 Komfort Life images (38 JPGs) to g2-komfort-life"
+          pushed=0
+          for attempt in 1 2 3 4 5 6; do
+            if git pull --rebase origin main && git push origin main; then
+              pushed=1
+              break
+            fi
+            echo "Push attempt $attempt failed, retrying in 30s..."
+            sleep 30
+          done
+          test "$pushed" = "1"
