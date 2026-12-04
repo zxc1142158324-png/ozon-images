@@ -1,0 +1,61 @@
+name: tmp-unzip-s187-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download Release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/s187
+          gh release download tmp-s187-the-morvn --pattern "s187-the-morvn.zip" --dir /tmp/s187 --clobber
+          ls -l /tmp/s187/s187-the-morvn.zip
+          test "$(stat -c%s /tmp/s187/s187-the-morvn.zip)" = "5513762"
+          echo "d08a4828fdc6e3a38ea1ee49a5431a32  /tmp/s187/s187-the-morvn.zip" | md5sum -c -
+
+      - name: Unzip and verify
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/s187/s187-the-morvn.zip -d g2-the-morvn/
+          for i in 01 02 03 04 05 06 07 08 09 10; do
+            test -f "g2-the-morvn/s187-the-morvn-$i.jpg" || { echo "Missing g2-the-morvn/s187-the-morvn-$i.jpg"; exit 1; }
+          done
+          echo "All 10 files present"
+
+      - name: Commit and push (only the 10 JPGs)
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07 08 09 10; do
+            git add "g2-the-morvn/s187-the-morvn-$i.jpg"
+          done
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add SKU #187 The Morvn windshield snow cover images (s187-the-morvn-01 to 10)"
+          for attempt in 1 2 3 4 5 6; do
+            echo "Push attempt $attempt"
+            git pull --rebase origin main || true
+            if git push origin main; then
+              echo "Push succeeded on attempt $attempt"
+              exit 0
+            fi
+            echo "Push failed on attempt $attempt, waiting 30s"
+            sleep 30
+          done
+          echo "Push failed after 6 attempts"
+          exit 1
