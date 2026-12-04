@@ -1,0 +1,55 @@
+name: tmp-unzip-s182-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-s182-jacky-mart --pattern s182-jacky-mart.zip
+          test "$(stat -c %s s182-jacky-mart.zip)" = "9842548"
+          echo "93f21c466193b40249d86d6fc1857bcf  s182-jacky-mart.zip" | md5sum -c -
+          mkdir -p g2-jacky-mart
+          unzip -o s182-jacky-mart.zip -d g2-jacky-mart
+          rm -f s182-jacky-mart.zip
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38; do
+            test -s "g2-jacky-mart/s182-jacky-mart-$i.jpg"
+          done
+          echo "verified 38 files"
+          ls g2-jacky-mart/s182-jacky-mart-*.jpg | wc -l
+
+      - name: Commit only the 38 JPGs
+        run: |
+          set -euo pipefail
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38; do
+            git add "g2-jacky-mart/s182-jacky-mart-$i.jpg"
+          done
+          git status --short
+          git commit -m "Add SKU #182 Jacky Mart images (38 JPGs) to g2-jacky-mart" || echo "nothing to commit"
+          for attempt in 1 2 3 4 5 6; do
+            git pull --rebase origin main || true
+            if git push origin main; then
+              echo "push succeeded on attempt $attempt"
+              exit 0
+            fi
+            echo "push failed on attempt $attempt, retrying in 30s"
+            sleep 30
+          done
+          echo "push failed after 6 attempts"
+          exit 1
