@@ -1,0 +1,52 @@
+name: tmp-s190-ai-video
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  place-s190-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main (sparse, videos only)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            videos
+          fetch-depth: 0
+      - name: Download Release asset and place at videos/s190-ai-video.mp4
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-s190-ai-video --pattern "s190-ai-video.mp4" --dir /tmp/s190
+          ls -l /tmp/s190/s190-ai-video.mp4
+          test "$(stat -c %s /tmp/s190/s190-ai-video.mp4)" = "4770748"
+          echo "76762bbc727138b318b150f1a7465a03  /tmp/s190/s190-ai-video.mp4" | md5sum -c -
+          mkdir -p videos
+          cp /tmp/s190/s190-ai-video.mp4 videos/s190-ai-video.mp4
+          test "$(stat -c %s videos/s190-ai-video.mp4)" = "4770748"
+          echo "76762bbc727138b318b150f1a7465a03  videos/s190-ai-video.mp4" | md5sum -c -
+          ls -l videos/
+      - name: Commit only videos/s190-ai-video.mp4
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "videos/s190-ai-video.mp4"
+          test "$(git diff --cached --name-only | wc -l | tr -d ' ')" = "1"
+          git status --porcelain
+          git commit -m "Add SKU #190 video to videos/s190-ai-video.mp4"
+      - name: Push with rebase and retries
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            git pull --rebase origin main
+            if git push origin main; then echo "Push succeeded on attempt $attempt"; exit 0; fi
+            echo "Push attempt $attempt failed, waiting 30s before retry"
+            sleep 30
+          done
+          echo "Push failed after 6 attempts"
+          exit 1
