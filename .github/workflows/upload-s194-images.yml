@@ -1,0 +1,49 @@
+name: Upload s194 images (temp)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p /tmp/s194
+          gh release download s194-upload --repo "$GITHUB_REPOSITORY" --pattern 's194-*.zip' --dir /tmp/s194
+          ls -l /tmp/s194
+      - name: Unzip into target directories
+        run: |
+          set -e
+          unzip -o -j /tmp/s194/s194-morvn-shop.zip -d g2-morvn-shop/
+          unzip -o -j /tmp/s194/s194-komfort-life.zip -d g2-komfort-life/
+          unzip -o -j /tmp/s194/s194-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          unzip -o -j /tmp/s194/s194-jacky-mart.zip -d g2-jacky-mart/
+          unzip -o -j /tmp/s194/s194-novus.zip -d g2-novus/
+          unzip -o -j /tmp/s194/s194-the-morvn.zip -d g2-the-morvn/
+      - name: Verify file counts
+        run: |
+          set -e
+          for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+            for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do
+              test -f "g2-$slug/s194-$slug-$i.jpg" || { echo "MISSING g2-$slug/s194-$slug-$i.jpg"; exit 1; }
+            done
+            echo "g2-$slug: 14 files OK"
+          done
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop g2-komfort-life g2-cheaper-cheaper g2-jacky-mart g2-novus g2-the-morvn
+          git status --short
+          git pull --rebase
+          git commit -m "Add SKU 194 images" || echo "nothing to commit"
+          git push || { git pull --rebase; git push; }
