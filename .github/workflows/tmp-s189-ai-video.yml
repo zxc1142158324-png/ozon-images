@@ -1,0 +1,30 @@
+name: tmp-s189-ai-video
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  place-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout videos only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            videos
+          fetch-depth: 1
+      - name: Download, verify and commit s189 video
+        run: |
+          set -euo pipefail
+          mkdir -p videos
+          curl -fL -o videos/s189-ai-video.mp4 "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-s189-ai-video/s189-ai-video.mp4"
+          ACTUAL_SIZE="$(stat -c%s videos/s189-ai-video.mp4)"
+          echo "size=$ACTUAL_SIZE"
+          test "$ACTUAL_SIZE" = "3511773"
+          echo "f2bd8a6d6049510fe69af29a48d18b18  videos/s189-ai-video.mp4" | md5sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add videos/s189-ai-video.mp4
+          git commit -m "Add SKU 189 AI video to videos/s189-ai-video.mp4" || echo "nothing to commit"
+          git pull --rebase || { echo "pull --rebase failed, trying unshallow"; git fetch --unshallow; git pull --rebase; }
+          git push || { git pull --rebase; git push; }
