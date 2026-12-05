@@ -22,11 +22,10 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p /tmp/s196
-          cd /tmp/s196
           for f in s196-morvn-shop.zip s196-komfort-life.zip s196-cheaper-cheaper.zip s196-jacky-mart.zip s196-novus.zip s196-the-morvn.zip; do
-            gh release download s196-upload --pattern "$f" --dir /tmp/s196 --clobber
+            gh release download s196-upload --repo zxc1142158324-png/ozon-images --pattern "$f" --dir /tmp/s196 --clobber
           done
-          ls -l
+          ls -l /tmp/s196
       - name: Unzip flat into target dirs
         run: |
           set -euxo pipefail
