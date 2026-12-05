@@ -1,0 +1,47 @@
+name: Unzip s191 images (temp)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release assets and unzip flat
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p /tmp/s191
+          gh release download s191-images --pattern 's191-*.zip' --dir /tmp/s191
+          ls -l /tmp/s191
+          unzip -j -o /tmp/s191/s191-morvn-shop.zip -d g2-morvn-shop
+          unzip -j -o /tmp/s191/s191-komfort-life.zip -d g2-komfort-life
+          unzip -j -o /tmp/s191/s191-cheaper-cheaper.zip -d g2-cheaper-cheaper
+          unzip -j -o /tmp/s191/s191-jacky-mart.zip -d g2-jacky-mart
+          unzip -j -o /tmp/s191/s191-novus.zip -d g2-novus
+          unzip -j -o /tmp/s191/s191-the-morvn.zip -d g2-the-morvn
+          for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+            echo "== g2-$slug =="
+            ls "g2-$slug" | grep -c "^s191-$slug-" || true
+            for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27; do
+              test -f "g2-$slug/s191-$slug-$i.jpg" || { echo "MISSING g2-$slug/s191-$slug-$i.jpg"; exit 1; }
+            done
+            count=$(ls "g2-$slug"/s191-$slug-*.jpg | wc -l)
+            echo "g2-$slug s191 count: $count"
+            test "$count" -eq 27 || { echo "COUNT NOT 27 for g2-$slug"; exit 1; }
+          done
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop g2-komfort-life g2-cheaper-cheaper g2-jacky-mart g2-novus g2-the-morvn
+          git status --short
+          git commit -m "Add SKU #191 images (27 JPGs x 6 shops)" || echo "nothing to commit"
+          git pull --rebase origin main
+          git push origin main || { git pull --rebase origin main; git push origin main; }
