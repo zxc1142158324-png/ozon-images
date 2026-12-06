@@ -1,0 +1,41 @@
+name: tmp-s197-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-the-morvn
+          sparse-checkout-cone-mode: false
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s197-the-morvn --pattern 's197-the-morvn.zip' --dir /tmp
+          ls -lh /tmp/s197-the-morvn.zip
+          unzip -o /tmp/s197-the-morvn.zip -d g2-the-morvn/
+          ls -lh g2-the-morvn/
+      - name: Verify 12 files
+        run: |
+          missing=0
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12; do
+            if [ ! -f "g2-the-morvn/s197-the-morvn-$i.jpg" ]; then echo "MISSING s197-the-morvn-$i.jpg"; missing=1; fi
+          done
+          [ "$missing" = 0 ] || exit 1
+          echo "All 12 files present"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn/
+          git commit -m "Add s197 images for The Morvn (Group 2)" || exit 0
+          git pull --rebase || git pull --rebase
+          git push || { git pull --rebase; git push; }
