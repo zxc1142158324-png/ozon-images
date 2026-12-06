@@ -1,0 +1,40 @@
+name: tmp-s203-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-the-morvn only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-the-morvn
+          sparse-checkout-cone-mode: false
+      - name: Download release asset and extract
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p g2-the-morvn
+          gh release download tmp-s203-the-morvn --pattern 's203-the-morvn.zip' --dir /tmp/s203 --clobber
+          unzip -o /tmp/s203/s203-the-morvn.zip -d g2-the-morvn
+          ls -la g2-the-morvn
+      - name: Verify 16 images
+        run: |
+          for f in s203-the-morvn-01.jpg s203-the-morvn-02.jpg s203-the-morvn-03.jpg s203-the-morvn-04.jpg s203-the-morvn-05.jpg s203-the-morvn-06.jpg s203-the-morvn-07.jpg s203-the-morvn-08.jpg s203-the-morvn-09.jpg s203-the-morvn-10.jpg s203-the-morvn-11.jpg s203-the-morvn-12.jpg s203-the-morvn-13.jpg s203-the-morvn-14.jpg s203-the-morvn-15.jpg s203-the-morvn-16.jpg; do
+            test -f "g2-the-morvn/$f" || { echo "MISSING $f"; exit 1; }
+          done
+          echo "All 16 files present"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn
+          git diff --cached --quiet && echo "Nothing new to commit" && exit 0
+          git commit -m "Add Group 2 SKU #203 (The Morvn) images"
+          git push origin main || { git pull --rebase origin main; git push origin main; }
