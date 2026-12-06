@@ -1,0 +1,43 @@
+name: tmp-s205-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-jacky-mart only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-jacky-mart
+          fetch-depth: 1
+      - name: Download release asset and extract
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p g2-jacky-mart
+          gh release download tmp-s205-jacky-mart --repo zxc1142158324-png/ozon-images --pattern 's205-jacky-mart.zip' --dir /tmp
+          ls -lh /tmp/s205-jacky-mart.zip
+          unzip -o /tmp/s205-jacky-mart.zip -d g2-jacky-mart
+          ls -l g2-jacky-mart
+          for f in s205-jacky-mart-01.jpg s205-jacky-mart-02.jpg s205-jacky-mart-03.jpg s205-jacky-mart-04.jpg s205-jacky-mart-05.jpg s205-jacky-mart-06.jpg s205-jacky-mart-07.jpg s205-jacky-mart-08.jpg s205-jacky-mart-09.jpg; do test -f "g2-jacky-mart/$f" && echo "OK $f" || { echo "MISSING $f"; exit 1; }; done
+      - name: Commit images
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git status --short
+          git add g2-jacky-mart/s205-jacky-mart-01.jpg g2-jacky-mart/s205-jacky-mart-02.jpg g2-jacky-mart/s205-jacky-mart-03.jpg g2-jacky-mart/s205-jacky-mart-04.jpg g2-jacky-mart/s205-jacky-mart-05.jpg g2-jacky-mart/s205-jacky-mart-06.jpg g2-jacky-mart/s205-jacky-mart-07.jpg g2-jacky-mart/s205-jacky-mart-08.jpg g2-jacky-mart/s205-jacky-mart-09.jpg
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s205-jacky-mart images (Group 2 SKU #205, Jacky Mart)"
+          if git push; then exit 0; fi
+          echo "Push rejected, pulling with rebase before retry"
+          git pull --rebase
+          if git push; then exit 0; fi
+          echo "Push rejected again, pulling with rebase before retry"
+          git pull --rebase
+          git push
