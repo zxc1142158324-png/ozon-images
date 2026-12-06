@@ -1,0 +1,45 @@
+name: tmp-s202-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout g2-jacky-mart only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-jacky-mart
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/dl g2-jacky-mart
+          gh release download tmp-s202-jacky-mart --repo zxc1142158324-png/ozon-images --pattern 's202-jacky-mart.zip' --dir /tmp/dl
+          ls -l /tmp/dl
+      - name: Extract into g2-jacky-mart
+        run: unzip -o /tmp/dl/s202-jacky-mart.zip -d g2-jacky-mart
+      - name: Verify 29 images present
+        run: |
+          cd g2-jacky-mart
+          missing=0
+          for f in s202-jacky-mart-01.jpg s202-jacky-mart-02.jpg s202-jacky-mart-03.jpg s202-jacky-mart-04.jpg s202-jacky-mart-05.jpg s202-jacky-mart-06.jpg s202-jacky-mart-07.jpg s202-jacky-mart-08.jpg s202-jacky-mart-09.jpg s202-jacky-mart-10.jpg s202-jacky-mart-11.jpg s202-jacky-mart-12.jpg s202-jacky-mart-13.jpg s202-jacky-mart-14.jpg s202-jacky-mart-15.jpg s202-jacky-mart-16.jpg s202-jacky-mart-17.jpg s202-jacky-mart-18.jpg s202-jacky-mart-19.jpg s202-jacky-mart-20.jpg s202-jacky-mart-21.jpg s202-jacky-mart-22.jpg s202-jacky-mart-23.jpg s202-jacky-mart-24.jpg s202-jacky-mart-25.jpg s202-jacky-mart-26.jpg s202-jacky-mart-27.jpg s202-jacky-mart-28.jpg s202-jacky-mart-29.jpg; do
+            if [ ! -s "$f" ]; then echo "MISSING: $f"; missing=$((missing + 1)); fi
+          done
+          if [ "$missing" -ne 0 ]; then echo "FAILED: $missing of 29 files missing"; exit 1; fi
+          echo "OK: all 29 images present in g2-jacky-mart"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-jacky-mart
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Add s202 Jacky Mart images (29) to g2-jacky-mart"
+          git pull --rebase origin main || true
+          git push origin HEAD:main || (git pull --rebase origin main && git push origin HEAD:main)
