@@ -1,0 +1,47 @@
+name: tmp-s203-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-komfort-life
+          fetch-depth: 1
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s203-komfort-life --repo zxc1142158324-png/ozon-images --pattern s203-komfort-life.zip --dir /tmp
+          ls -lh /tmp/s203-komfort-life.zip
+      - name: Extract into g2-komfort-life
+        run: |
+          mkdir -p g2-komfort-life
+          unzip -o /tmp/s203-komfort-life.zip -d g2-komfort-life/
+          ls -l g2-komfort-life/
+      - name: Verify 16 images (explicit list)
+        run: |
+          missing=0
+          for f in s203-komfort-life-01.jpg s203-komfort-life-02.jpg s203-komfort-life-03.jpg s203-komfort-life-04.jpg s203-komfort-life-05.jpg s203-komfort-life-06.jpg s203-komfort-life-07.jpg s203-komfort-life-08.jpg s203-komfort-life-09.jpg s203-komfort-life-10.jpg s203-komfort-life-11.jpg s203-komfort-life-12.jpg s203-komfort-life-13.jpg s203-komfort-life-14.jpg s203-komfort-life-15.jpg s203-komfort-life-16.jpg; do
+            if [ ! -f "g2-komfort-life/$f" ]; then echo "MISSING $f"; missing=1; fi
+          done
+          if [ "$missing" -ne 0 ]; then exit 1; fi
+          echo "All 16 images present"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add s203-komfort-life images (16) to g2-komfort-life"
+          git push || (git pull --rebase && git push) || (git pull --rebase && git push)
