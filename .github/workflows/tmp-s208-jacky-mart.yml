@@ -1,0 +1,48 @@
+name: tmp-s208-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout g2-jacky-mart only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-jacky-mart
+          sparse-checkout-cone-mode: false
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s208-jacky-mart --pattern 's208-jacky-mart.zip' --dir /tmp --clobber
+          ls -lh /tmp/s208-jacky-mart.zip
+      - name: Extract into g2-jacky-mart
+        run: |
+          mkdir -p g2-jacky-mart /tmp/s208-extract
+          unzip -o /tmp/s208-jacky-mart.zip -d /tmp/s208-extract
+          find /tmp/s208-extract -type f | sort
+          find /tmp/s208-extract -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -exec cp -f {} g2-jacky-mart/ \;
+          ls -lh g2-jacky-mart/
+          echo 's208 files:'
+          ls g2-jacky-mart/ | grep -i '^s208-' || true
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-jacky-mart
+          git status --short
+          if git diff --cached --quiet; then echo 'No changes to commit'; exit 0; fi
+          git commit -m 'Add Group 2 SKU #208 Jacky Mart images'
+          for i in 1 2 3 4 5; do
+            git pull --rebase
+            if git push; then echo 'Push succeeded'; break; fi
+            echo "Push failed, retry $i after pull --rebase"
+            sleep 5
+          done
+          git status --short
