@@ -1,0 +1,52 @@
+name: tmp-s208-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout g2-the-morvn only
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-the-morvn
+
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/s208
+          gh release download tmp-s208-the-morvn --pattern 's208-the-morvn.zip' --dir /tmp/s208 --repo zxc1142158324-png/ozon-images
+          ls -lh /tmp/s208
+
+      - name: Extract into g2-the-morvn
+        run: |
+          unzip -o /tmp/s208/s208-the-morvn.zip -d g2-the-morvn/
+          for d in g2-the-morvn/*/; do
+            [ -d "$d" ] || continue
+            if ls "$d" | grep -q '^s208-'; then
+              mv "$d"* g2-the-morvn/
+              rmdir "$d"
+            fi
+          done
+          echo '--- s208 files ---'
+          ls -1 g2-the-morvn/ | grep '^s208-' || true
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add Group 2 SKU #208 (The Morvn) images to g2-the-morvn/"
+          git pull --rebase || true
+          git push || (git pull --rebase && git push)
