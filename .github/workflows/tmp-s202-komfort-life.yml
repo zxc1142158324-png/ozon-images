@@ -1,0 +1,53 @@
+name: tmp-s202-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout g2-komfort-life only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-komfort-life
+          sparse-checkout-cone-mode: false
+      - name: Download Release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p g2-komfort-life
+          gh release download tmp-s202-komfort-life --pattern "s202-komfort-life.zip" --dir /tmp --repo zxc1142158324-png/ozon-images
+          ls -lh /tmp/s202-komfort-life.zip
+          echo "ca5818fa249e4c566f091686b5c2dd90  /tmp/s202-komfort-life.zip" | md5sum -c -
+      - name: Extract into g2-komfort-life
+        run: |
+          unzip -o /tmp/s202-komfort-life.zip -d g2-komfort-life/
+          ls -1 g2-komfort-life/ | head -40
+      - name: Verify 29 images (explicit list, no seq)
+        run: |
+          missing=0
+          for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29; do
+            if [ ! -f "g2-komfort-life/s202-komfort-life-$n.jpg" ]; then echo "missing s202-komfort-life-$n.jpg"; missing=1; fi
+          done
+          if [ "$missing" -ne 0 ]; then exit 1; fi
+          echo "verified 29 files: s202-komfort-life-01.jpg to s202-komfort-life-29.jpg"
+          ls -1 g2-komfort-life/s202-komfort-life-*.jpg | wc -l
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life/s202-komfort-life-*.jpg
+          if git diff --cached --quiet; then echo "no changes to commit"; exit 0; fi
+          git commit -m "Add s202-komfort-life images (29) for Group 2 SKU #202"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase || true
+            if git push; then echo "push succeeded on attempt $attempt"; break; fi
+            echo "push failed on attempt $attempt, retrying after pull --rebase"
+            git pull --rebase || true
+            sleep 5
+          done
