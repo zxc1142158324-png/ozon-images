@@ -1,0 +1,50 @@
+name: tmp-s203-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout g2-jacky-mart only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-jacky-mart
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s203-jacky-mart --repo zxc1142158324-png/ozon-images --pattern 's203-jacky-mart.zip' --dir /tmp
+          ls -lh /tmp/s203-jacky-mart.zip
+      - name: Extract into g2-jacky-mart
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s203-jacky-mart.zip -d g2-jacky-mart/
+          if [ -d g2-jacky-mart/s203-jacky-mart ]; then mv g2-jacky-mart/s203-jacky-mart/*.jpg g2-jacky-mart/; rmdir g2-jacky-mart/s203-jacky-mart; fi
+          ls -lh g2-jacky-mart/ | grep s203 || true
+      - name: Verify all 16 images (explicit list)
+        run: |
+          set -e
+          for f in s203-jacky-mart-01.jpg s203-jacky-mart-02.jpg s203-jacky-mart-03.jpg s203-jacky-mart-04.jpg s203-jacky-mart-05.jpg s203-jacky-mart-06.jpg s203-jacky-mart-07.jpg s203-jacky-mart-08.jpg s203-jacky-mart-09.jpg s203-jacky-mart-10.jpg s203-jacky-mart-11.jpg s203-jacky-mart-12.jpg s203-jacky-mart-13.jpg s203-jacky-mart-14.jpg s203-jacky-mart-15.jpg s203-jacky-mart-16.jpg; do
+            test -s "g2-jacky-mart/$f" || { echo "MISSING: $f"; exit 1; }
+            echo "OK: $f"
+          done
+          echo "All 16 images present."
+      - name: Commit and push (rebase before every retry)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-jacky-mart/s203-jacky-mart-01.jpg g2-jacky-mart/s203-jacky-mart-02.jpg g2-jacky-mart/s203-jacky-mart-03.jpg g2-jacky-mart/s203-jacky-mart-04.jpg g2-jacky-mart/s203-jacky-mart-05.jpg g2-jacky-mart/s203-jacky-mart-06.jpg g2-jacky-mart/s203-jacky-mart-07.jpg g2-jacky-mart/s203-jacky-mart-08.jpg g2-jacky-mart/s203-jacky-mart-09.jpg g2-jacky-mart/s203-jacky-mart-10.jpg g2-jacky-mart/s203-jacky-mart-11.jpg g2-jacky-mart/s203-jacky-mart-12.jpg g2-jacky-mart/s203-jacky-mart-13.jpg g2-jacky-mart/s203-jacky-mart-14.jpg g2-jacky-mart/s203-jacky-mart-15.jpg g2-jacky-mart/s203-jacky-mart-16.jpg
+          git status --short
+          git commit -m "Add Group 2 SKU #203 (Jacky Mart) images to g2-jacky-mart/" || echo "Nothing to commit"
+          for attempt in 1 2 3; do
+            if git push origin main; then echo "Push succeeded on attempt $attempt"; break; fi
+            echo "Push failed on attempt $attempt; pulling with rebase before retry"
+            git pull --rebase origin main
+          done
+          git push origin main
