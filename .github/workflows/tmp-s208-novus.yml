@@ -1,0 +1,45 @@
+name: tmp-s208-novus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout g2-novus only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus
+          fetch-depth: 1
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-s208-novus --pattern 's208-novus.zip' --repo zxc1142158324-png/ozon-images
+      - name: Extract into g2-novus
+        run: |
+          mkdir -p g2-novus /tmp/s208
+          unzip -o s208-novus.zip -d /tmp/s208
+          if [ "$(find /tmp/s208 -mindepth 1 -maxdepth 1 -type d | wc -l)" = "1" ] && [ "$(find /tmp/s208 -mindepth 1 -maxdepth 1 -type f | wc -l)" = "0" ]; then
+            cp -r /tmp/s208/*/ g2-novus/
+          else
+            cp -r /tmp/s208/. g2-novus/
+          fi
+          echo "--- g2-novus contents ---"
+          find g2-novus -type f | sort
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-novus
+          git status --short
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add s208 Novus images (g2-novus)"
+          git pull --rebase
+          git push
