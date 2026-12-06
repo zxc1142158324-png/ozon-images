@@ -1,0 +1,29 @@
+name: tmp-s205-video
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  place-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout videos only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            videos
+          sparse-checkout-cone-mode: false
+      - name: Download release asset
+        run: |
+          mkdir -p videos
+          curl -L -o videos/s205-ai-video.mp4 "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-s205-video/s205-ai-video.mp4"
+          ls -lh videos/s205-ai-video.mp4
+          echo "2516aff3bf7d083faea2de57b95680b6  videos/s205-ai-video.mp4" | md5sum -c -
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add videos/s205-ai-video.mp4
+          git commit -m "Add videos/s205-ai-video.mp4 (SKU #205 AI video)" || exit 0
+          git pull --rebase origin main
+          git push origin main
