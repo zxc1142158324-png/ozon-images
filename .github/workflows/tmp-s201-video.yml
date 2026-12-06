@@ -1,0 +1,34 @@
+name: tmp-s201-video
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  place-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout videos only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            videos
+          sparse-checkout-cone-mode: false
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p videos
+          gh release download tmp-s201-video --pattern "s201-video-trimmed.mp4" --dir /tmp/s201dl --clobber
+          cp /tmp/s201dl/s201-video-trimmed.mp4 videos/s201-video-trimmed.mp4
+          ls -lh videos/s201-video-trimmed.mp4
+          md5sum videos/s201-video-trimmed.mp4
+          echo "5bf118d33609b254a78c0532a1b32e55  videos/s201-video-trimmed.mp4" | md5sum -c -
+      - name: Commit video
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add videos/s201-video-trimmed.mp4
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add videos/s201-video-trimmed.mp4 for Group 2 SKU #201"
+          for i in 1 2 3; do git push && break || git pull --rebase; done
+          git push
