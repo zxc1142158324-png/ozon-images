@@ -1,0 +1,40 @@
+name: tmp-s216-novus
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-s216:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s216-novus --pattern 's216-novus.zip' --clobber
+          ls -la s216-novus.zip
+      - name: Unzip into g2-novus
+        run: |
+          unzip -o s216-novus.zip -d g2-novus
+          ls -la g2-novus | head -30
+      - name: Verify exactly 10 s216 files
+        run: |
+          count=0
+          for i in 01 02 03 04 05 06 07 08 09 10; do
+            test -f "g2-novus/s216-novus-$i.jpg" || { echo "MISSING s216-novus-$i.jpg"; exit 1; }
+            count=$((count+1))
+          done
+          test "$count" -eq 10
+          echo "OK: $count s216 files present"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-novus
+          git commit -m "Add Group 2 SKU 216 images for novus (10)" || echo "nothing to commit"
+          git pull --rebase
+          git push
