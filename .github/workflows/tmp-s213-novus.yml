@@ -1,0 +1,51 @@
+name: tmp-s213-novus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-s213:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout g2-novus only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-novus
+          sparse-checkout-cone-mode: false
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s213-novus --pattern 's213-novus.zip' --clobber
+          ls -l s213-novus.zip
+          unzip -l s213-novus.zip
+      - name: Unzip into g2-novus
+        run: |
+          mkdir -p g2-novus
+          unzip -o s213-novus.zip -d g2-novus
+          ls -1 g2-novus/s213-novus-*.jpg | sort
+      - name: Verify exactly 22 s213 images
+        run: |
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22; do
+            test -f "g2-novus/s213-novus-$i.jpg" || { echo "MISSING g2-novus/s213-novus-$i.jpg"; exit 1; }
+          done
+          count=$(ls -1 g2-novus/s213-novus-*.jpg | wc -l)
+          echo "s213 image count in g2-novus: $count"
+          test "$count" -eq 22
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-novus
+          git status --short | head -40
+          if git diff --cached --quiet; then
+            echo "nothing new to commit (files already present)"
+          else
+            git commit -m "Add Group 2 SKU 213 images for novus (22)"
+          fi
+          git pull --rebase
+          git push
