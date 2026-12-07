@@ -1,0 +1,34 @@
+name: tmp-s212-video
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            videos
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-s212-video --pattern 's212-video.mp4' --dir /tmp/asset
+      - name: Copy video into videos/
+        run: |
+          mkdir -p videos
+          cp /tmp/asset/s212-video.mp4 videos/s212-video.mp4
+      - name: Verify video
+        run: |
+          test -f "videos/s212-video.mp4" || { echo "MISSING videos/s212-video.mp4"; exit 1; }
+          ls -l videos/s212-video.mp4
+          echo "videos/s212-video.mp4 present"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add videos/s212-video.mp4
+          git commit -m "Add videos/s212-video.mp4 (SKU #212 video)" || echo "nothing to commit"
+          git pull --rebase
+          git push
