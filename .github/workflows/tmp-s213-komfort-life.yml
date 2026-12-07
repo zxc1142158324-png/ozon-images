@@ -1,0 +1,39 @@
+name: tmp-s213-komfort-life
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-komfort-life
+          sparse-checkout-cone-mode: false
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/dl
+          gh release download tmp-s213-komfort-life --pattern 's213-komfort-life.zip' --dir /tmp/dl --repo ${{ github.repository }}
+          ls -l /tmp/dl
+          unzip -o /tmp/dl/s213-komfort-life.zip -d g2-komfort-life
+      - name: Verify 22 files
+        run: |
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22; do test -f "g2-komfort-life/s213-komfort-life-$i.jpg" || { echo "MISSING s213-komfort-life-$i.jpg"; exit 1; }; done
+          count=$(ls g2-komfort-life/s213-komfort-life-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 22
+          ls -1 g2-komfort-life
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life
+          git status --short
+          git commit -m "Add s213 images for komfort-life (22 files)" || echo "nothing to commit"
+          git pull --rebase origin main
+          git push origin main
