@@ -46,5 +46,16 @@ jobs:
           git add g2-morvn-shop g2-komfort-life g2-cheaper-cheaper g2-jacky-mart g2-novus g2-the-morvn
           git status --short
           git commit -m "Add Group 2 SKU 210 images (16 per shop)" || echo "Nothing to commit"
-          git pull --rebase
-          git push
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase
+            if git push; then
+              echo "Push succeeded on attempt ${attempt}"
+              break
+            fi
+            echo "Push failed on attempt ${attempt}, retrying in 10s..."
+            sleep 10
+            if [ "${attempt}" = "5" ]; then
+              echo "Push failed after 5 attempts"
+              exit 1
+            fi
+          done
