@@ -18,13 +18,14 @@ jobs:
         run: gh release download tmp-s169-base-cheaper-cheaper --pattern s169-cheaper-cheaper.zip --dir /tmp
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Sync with main before overwrite
+        run: git pull --rebase origin main
       - name: Unzip and overwrite files
         run: unzip -o /tmp/s169-cheaper-cheaper.zip -d g2-cheaper-cheaper/
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main
           git add g2-cheaper-cheaper/
           git diff --cached --quiet || git commit -m "Update s169 cheaper base 01-04 to 1200x1600"
           git push origin main
