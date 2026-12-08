@@ -1,0 +1,38 @@
+name: tmp-s161-novus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-novus only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus/
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s161-novus --repo zxc1142158324-png/ozon-images --pattern s161-hero-novus.zip --dir /tmp
+          ls -lh /tmp/s161-hero-novus.zip
+      - name: Unzip into g2-novus
+        run: |
+          mkdir -p g2-novus
+          unzip -o /tmp/s161-hero-novus.zip -d g2-novus/
+          ls -lh g2-novus/
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-novus/
+          git status --short
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "Add s161 Novus hero images to g2-novus"
+          git pull --rebase origin main
+          git push origin main
