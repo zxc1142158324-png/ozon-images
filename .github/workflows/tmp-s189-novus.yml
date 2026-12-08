@@ -1,0 +1,31 @@
+name: tmp-s189-novus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-novus
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus/
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s189-novus --pattern s189-hero-novus.zip --dir /tmp
+          unzip -o /tmp/s189-hero-novus.zip -d g2-novus/
+          ls -l g2-novus/
+      - name: Commit and push images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+          git add g2-novus/
+          git commit -m "Add s189 Novus hero images" || echo "Nothing to commit"
+          git push origin main
