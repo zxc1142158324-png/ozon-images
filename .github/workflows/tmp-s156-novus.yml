@@ -1,0 +1,35 @@
+name: tmp-s156-novus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-novus/
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s156-novus --repo ${{ github.repository }} --pattern 's156-hero-novus.zip' --dir /tmp
+          ls -lh /tmp/s156-hero-novus.zip
+      - name: Unzip into g2-novus
+        run: |
+          mkdir -p g2-novus
+          unzip -o /tmp/s156-hero-novus.zip -d g2-novus
+          ls -lh g2-novus
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-novus
+          git status --short
+          git commit -m "Add #156 Novus hero images" || echo "nothing to commit"
+          git push
