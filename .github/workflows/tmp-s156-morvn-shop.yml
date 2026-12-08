@@ -1,0 +1,30 @@
+name: tmp-s156-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        run: |
+          gh release download tmp-s156-morvn-shop --repo zxc1142158324-png/ozon-images --pattern 's156-hero-morvn-shop.zip' --dir /tmp/asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Unzip into g2-morvn-shop
+        run: |
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/asset/s156-hero-morvn-shop.zip -d g2-morvn-shop
+          ls -l g2-morvn-shop
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop
+          git diff --cached --quiet || git commit -m "Add s156 hero images for morvn-shop"
+          git push
