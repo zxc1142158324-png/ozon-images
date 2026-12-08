@@ -1,0 +1,49 @@
+name: tmp-s214b2-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload-batch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-komfort-life
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-komfort-life/
+          fetch-depth: 0
+
+      - name: Sync with main before extracting
+        run: git pull --rebase origin main
+
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-s214b2-komfort-life --pattern s214b2-hero-komfort-life.zip
+
+      - name: Extract images into g2-komfort-life
+        run: |
+          mkdir -p tmp-s214b2
+          unzip -o s214b2-hero-komfort-life.zip -d tmp-s214b2
+          if [ "$(find tmp-s214b2 -mindepth 1 -maxdepth 1 -type f | wc -l)" -gt 0 ]; then
+            mv tmp-s214b2/* g2-komfort-life/
+          else
+            d=$(find tmp-s214b2 -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            mv "$d"/* g2-komfort-life/
+          fi
+          rm -rf tmp-s214b2 s214b2-hero-komfort-life.zip
+          echo "Changed files:"
+          git status --porcelain
+          echo "Changed count: $(git status --porcelain | wc -l)"
+
+      - name: Commit and push images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life/
+          git commit -m "Add #214 batch 2 Komfort hero images"
+          git pull --rebase origin main
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
