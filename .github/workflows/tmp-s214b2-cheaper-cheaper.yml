@@ -1,0 +1,91 @@
+name: tmp-s214b2-cheaper-cheaper
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target directory only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Sync with main before extracting
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s214b2-cheaper-cheaper --pattern "s214b2-hero-cheaper-cheaper.zip" --dir /tmp/s214b2
+      - name: Extract ZIP flattened and check images
+        run: |
+          python3 - <<'PY'
+          import os, struct, zipfile
+          from pathlib import Path
+          zip_path = Path('/tmp/s214b2/s214b2-hero-cheaper-cheaper.zip')
+          target = Path('g2-cheaper-cheaper')
+          target.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(zip_path) as zf:
+              names = [n for n in zf.namelist() if not n.endswith('/') and '__MACOSX' not in n and not n.endswith('.DS_Store')]
+              tops = {n.split('/')[0] for n in names}
+              strip = len(tops) == 1 and all('/' in n for n in names)
+              extracted = []
+              seen = set()
+              for n in names:
+                  rel = n.split('/', 1)[1] if strip else n
+                  base = os.path.basename(rel)
+                  if not base or base in seen:
+                      raise SystemExit(f'Duplicate or empty file name in ZIP - {base}')
+                  seen.add(base)
+                  (target / base).write_bytes(zf.read(n))
+                  extracted.append(base)
+          def jpeg_size(p):
+              d = p.read_bytes()
+              if d[:2] != b'\xff\xd8':
+                  return None
+              i = 2
+              while i < len(d) - 1:
+                  if d[i] != 0xFF:
+                      i += 1
+                      continue
+                  m = d[i + 1]
+                  if m in (0xC0, 0xC1, 0xC2):
+                      h, w = struct.unpack('>HH', d[i + 5:i + 9])
+                      return (w, h)
+                  if m in (0xD8, 0xD9) or 0xD0 <= m <= 0xD7:
+                      i += 2
+                      continue
+                  ln = struct.unpack('>H', d[i + 2:i + 4])[0]
+                  i += 2 + ln
+              return None
+          def png_size(p):
+              d = p.read_bytes()
+              if d[:8] == b'\x89PNG\r\n\x1a\n':
+                  w, h = struct.unpack('>II', d[16:24])
+                  return (w, h)
+              return None
+          bad = []
+          for name in sorted(extracted):
+              p = target / name
+              size = jpeg_size(p) or png_size(p)
+              print(f'{name} - {size[0]}x{size[1]}' if size else f'{name} - unknown format')
+              if size != (1200, 1600):
+                  bad.append(name)
+          print(f'Extracted file count - {len(extracted)}')
+          if len(extracted) != 43:
+              raise SystemExit(f'Expected 43 files, got {len(extracted)}')
+          if bad:
+              raise SystemExit(f'Files not 1200x1600 - {bad}')
+          print('All 43 files are 1200x1600')
+          PY
+      - name: Show new files
+        run: git status --porcelain g2-cheaper-cheaper/
+      - name: Commit and push extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper/
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add #214 batch 2 CHEAPER hero images to g2-cheaper-cheaper"
+          git pull --rebase origin main
+          git push origin HEAD:main || (sleep 10; git pull --rebase origin main; git push origin HEAD:main)
