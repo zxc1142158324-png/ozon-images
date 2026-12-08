@@ -1,0 +1,48 @@
+name: tmp-s214b2-unzip
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-jacky-mart/
+      - name: Sync with main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p g2-jacky-mart /tmp/s214b2/extract
+          gh release download tmp-s214b2-jacky-mart --pattern "s214b2-hero-jacky-mart.zip" --dir /tmp/s214b2 --clobber
+          unzip -o /tmp/s214b2/s214b2-hero-jacky-mart.zip -d /tmp/s214b2/extract
+          shopt -s dotglob nullglob
+          top=(/tmp/s214b2/extract/*)
+          if [ "${#top[@]}" -eq 1 ] && [ -d "${top[0]}" ]; then
+            cp -a "${top[0]}/." g2-jacky-mart/
+          else
+            cp -a /tmp/s214b2/extract/. g2-jacky-mart/
+          fi
+          echo "Files in g2-jacky-mart"
+          find g2-jacky-mart -type f | sort
+          echo "Count"
+          find g2-jacky-mart -type f | wc -l
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-jacky-mart
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add batch 2 Jacky hero images to g2-jacky-mart"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
