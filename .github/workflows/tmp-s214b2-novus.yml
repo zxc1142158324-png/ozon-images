@@ -1,0 +1,59 @@
+name: tmp-s214b2-novus extract
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-novus
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus/
+      - name: Sync main before extract
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-s214b2-novus --pattern s214b2-hero-novus.zip --dir /tmp
+      - name: Extract ZIP into g2-novus
+        run: |
+          set -euo pipefail
+          mkdir -p g2-novus
+          rm -rf /tmp/s214b2-extract
+          mkdir -p /tmp/s214b2-extract
+          unzip -o /tmp/s214b2-hero-novus.zip -d /tmp/s214b2-extract
+          python3 - <<'PY'
+          import os, shutil
+          src = '/tmp/s214b2-extract'
+          dst = 'g2-novus'
+          entries = os.listdir(src)
+          if len(entries) == 1 and os.path.isdir(os.path.join(src, entries[0])):
+              src = os.path.join(src, entries[0])
+          for name in sorted(os.listdir(src)):
+              shutil.move(os.path.join(src, name), os.path.join(dst, name))
+          PY
+          echo "Extracted file count:"
+          find g2-novus -type f | wc -l
+          find g2-novus -type f | sort
+      - name: Commit and push g2-novus
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-novus
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add #214 batch 2 Novus hero images to g2-novus"
+          git pull --rebase origin main
+          if ! git push origin main; then
+            sleep 10
+            git pull --rebase origin main
+            git push origin main
+          fi
