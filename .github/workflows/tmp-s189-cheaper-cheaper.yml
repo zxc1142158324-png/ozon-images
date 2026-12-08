@@ -1,0 +1,35 @@
+name: tmp-s189-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s189-cheaper-cheaper --repo ${{ github.repository }} --pattern 's189-hero-cheaper-cheaper.zip' --dir /tmp
+          ls -l /tmp/s189-hero-cheaper-cheaper.zip
+      - name: Unzip into target directory
+        run: |
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/s189-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper
+          ls -l g2-cheaper-cheaper
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper
+          git status --short
+          git commit -m "Add s189 CHEAPER hero images" || exit 0
+          git pull --rebase origin main
+          git push origin main
