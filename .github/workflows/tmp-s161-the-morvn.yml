@@ -1,0 +1,35 @@
+name: Extract s161 The Morvn hero images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-the-morvn/
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s161-the-morvn --pattern s161-hero-the-morvn.zip --dir /tmp
+      - name: Unzip into g2-the-morvn
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/s161-hero-the-morvn.zip -d g2-the-morvn/
+          ls -l g2-the-morvn/
+      - name: Commit and push extracted images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn/
+          git status --short
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "Add s161 The Morvn hero images"
+          git pull --rebase origin main
+          git push origin main
