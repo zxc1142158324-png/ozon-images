@@ -1,22 +1,19 @@
 name: tmp-s189-morvn-shop
-
 on:
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   unpack:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout (sparse: g2-morvn-shop only)
+      - name: Checkout (sparse, g2-morvn-shop only)
         uses: actions/checkout@v4
         with:
           sparse-checkout: g2-morvn-shop/
-      - name: Download release asset and unzip into g2-morvn-shop/
+      - name: Download release asset and unzip to g2-morvn-shop
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release download tmp-s189-morvn-shop --pattern 's189-hero-morvn-shop.zip' --clobber
           ls -l s189-hero-morvn-shop.zip
@@ -26,12 +23,7 @@ jobs:
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add g2-morvn-shop/
           git status --short
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-          else
-            git commit -m "Add #189 Morvn shop hero images (s189)"
-            git push
-          fi
+          if git diff --cached --quiet; then echo "No changes to commit"; else git commit -m "Add #189 Morvn shop hero images (s189)" && git push; fi
