@@ -1,0 +1,64 @@
+name: tmp-s214b2-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-the-morvn
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-the-morvn/
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Sync main before extraction
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-s214b2-the-morvn --pattern s214b2-hero-the-morvn.zip --clobber
+      - name: Extract flattened into g2-the-morvn
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, shutil
+          target = pathlib.Path('g2-the-morvn')
+          target.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile('s214b2-hero-the-morvn.zip') as zf:
+              names = [n for n in zf.namelist() if not n.endswith('/')]
+              tops = {n.split('/')[0] for n in names if '/' in n}
+              strip = len(tops) == 1 and all(n.startswith(next(iter(tops)) + '/') for n in names)
+              prefix = (next(iter(tops)) + '/') if strip else ''
+              for n in names:
+                  rel = n[len(prefix):] if prefix else n
+                  if not rel or rel.startswith('__MACOSX/'):
+                      continue
+                  dest = target / rel
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(n) as src, open(dest, 'wb') as out:
+                      shutil.copyfileobj(src, out)
+          files = sorted(p.name for p in target.iterdir() if p.is_file())
+          print(f"Extracted {len(files)} files into g2-the-morvn")
+          print('\n'.join(files))
+          PY
+      - name: Commit and push with retry
+        run: |
+          git add g2-the-morvn
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add #214 batch 2 The Morvn hero images"
+          git pull --rebase origin main
+          if ! git push origin main; then
+            sleep 10
+            git pull --rebase origin main
+            git push origin main
+          fi
