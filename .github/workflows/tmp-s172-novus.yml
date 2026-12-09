@@ -1,0 +1,42 @@
+name: tmp-s172-novus
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout g2-novus
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus/
+      - name: Sync main before unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s172-novus --pattern s172-hero-novus.zip
+          unzip -o s172-hero-novus.zip -d g2-novus/
+          echo "Files from ZIP"
+          unzip -Z1 s172-hero-novus.zip
+      - name: Verify only ZIP files are 1200x1600
+        run: |
+          mapfile -t files < <(unzip -Z1 s172-hero-novus.zip)
+          echo "ZIP file count ${#files[@]}"
+          test "${#files[@]}" -eq 4
+          for f in "${files[@]}"; do
+            info=$(file "g2-novus/$f")
+            echo "$f $info"
+            echo "$info" | grep -Eq '1200 ?x ?1600' || { echo "Size mismatch for $f"; exit 1; }
+          done
+      - name: Commit and push with retry
+        run: |
+          git add g2-novus/
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "Add s172 Novus hero images"
+          git push || { sleep 10; git pull --rebase origin main; git push; }
