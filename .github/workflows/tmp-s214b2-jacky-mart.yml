@@ -1,0 +1,85 @@
+name: tmp-s214b2-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload-s214b2:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-jacky-mart
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-jacky-mart/
+      - name: Sync with main before extract
+        run: git pull --rebase origin main
+      - name: Download release asset and extract
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/asset
+          gh release download tmp-s214b2-jacky-mart --pattern 's214b2-hero-jacky-mart.zip' --dir /tmp/asset
+          ls -l /tmp/asset
+          unzip -l /tmp/asset/s214b2-hero-jacky-mart.zip
+          unzip -o /tmp/asset/s214b2-hero-jacky-mart.zip -d g2-jacky-mart/
+      - name: Check dimensions of the 43 ZIP files
+        run: |
+          set -e
+          count=0
+          fail=0
+          while IFS= read -r f; do
+            count=$((count + 1))
+            info=$(file "g2-jacky-mart/$f")
+            echo "$f => $info"
+            if ! echo "$info" | grep -Eq '1200x1600|1200 x 1600'; then
+              echo "BAD SIZE for $f"
+              fail=1
+            fi
+          done < <(unzip -Z1 /tmp/asset/s214b2-hero-jacky-mart.zip)
+          echo "Checked $count files"
+          if [ "$count" -ne 43 ]; then echo "Expected 43 files, got $count"; exit 1; fi
+          if [ "$fail" -ne 0 ]; then exit 1; fi
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-jacky-mart/
+          git status --short
+          git commit -m "Update s214 batch 2 Jacky hero images (background redone)" || echo "nothing to commit"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync after push
+        run: git pull --rebase origin main
+      - name: Verify raw URLs
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            ok=1
+            while IFS= read -r f; do
+              url="https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/main/g2-jacky-mart/$f"
+              code=$(curl -s -o /tmp/raw_check.jpg -w "%{http_code}" "$url")
+              if [ "$code" != "200" ]; then
+                echo "HTTP $code for $f"
+                ok=0
+                continue
+              fi
+              info=$(file /tmp/raw_check.jpg)
+              if ! echo "$info" | grep -Eq '1200x1600|1200 x 1600'; then
+                echo "BAD SIZE for $f => $info"
+                ok=0
+                continue
+              fi
+              expected=$(sha256sum "g2-jacky-mart/$f" | cut -d' ' -f1)
+              actual=$(sha256sum /tmp/raw_check.jpg | cut -d' ' -f1)
+              if [ "$expected" != "$actual" ]; then
+                echo "SHA MISMATCH for $f"
+                ok=0
+              fi
+            done < <(unzip -Z1 /tmp/asset/s214b2-hero-jacky-mart.zip)
+            if [ "$ok" -eq 1 ]; then
+              echo "All 43 raw URLs returned 200 with size 1200x1600 and matching sha256"
+              exit 0
+            fi
+            echo "Attempt $attempt not all OK, retry in 30 seconds"
+            sleep 30
+          done
+          echo "Raw URL verification failed after 6 attempts"
+          exit 1
