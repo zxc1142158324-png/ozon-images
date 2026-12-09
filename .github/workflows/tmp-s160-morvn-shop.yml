@@ -1,0 +1,38 @@
+name: tmp-s160-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+      - name: Sync with main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset and unpack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s160-morvn-shop --repo zxc1142158324-png/ozon-images --pattern 's160-hero-morvn-shop.zip'
+          mkdir -p g2-morvn-shop
+          unzip -o s160-hero-morvn-shop.zip -d g2-morvn-shop/
+          echo "Files in g2-morvn-shop after unpack:"
+          ls -1 g2-morvn-shop/ | grep -c . || true
+          ls -1 g2-morvn-shop/
+      - name: Commit and push unpacked files
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-morvn-shop/
+          git status --short
+          git commit -m "Add s160 Morvn hero images to g2-morvn-shop" || echo "Nothing to commit"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync after push
+        run: git pull --rebase origin main
