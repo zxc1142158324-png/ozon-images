@@ -1,0 +1,61 @@
+name: tmp-s157-cheaper-cheaper
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record start time
+        run: echo "START_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Sparse checkout target directory
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Report sparse checkout duration
+        run: echo "Sparse checkout took $(( $(date +%s) - START_EPOCH )) seconds"
+      - name: Sync with main before unpacking
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/dl
+          gh release download tmp-s157-cheaper-cheaper --pattern "s157-hero-cheaper-cheaper.zip" --dir /tmp/dl --repo zxc1142158324-png/ozon-images
+          ls -l /tmp/dl
+          echo "4e5bf333d9303be8efeae032d7990f45  /tmp/dl/s157-hero-cheaper-cheaper.zip" | md5sum -c -
+      - name: Unpack zip into target directory
+        run: |
+          unzip -Z1 /tmp/dl/s157-hero-cheaper-cheaper.zip
+          unzip -o /tmp/dl/s157-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          ls -l g2-cheaper-cheaper/
+      - name: Verify the four new images are 1200x1600
+        run: |
+          cd g2-cheaper-cheaper
+          unzip -Z1 /tmp/dl/s157-hero-cheaper-cheaper.zip > /tmp/newfiles.txt
+          cat /tmp/newfiles.txt
+          test "$(wc -l < /tmp/newfiles.txt)" -eq 4
+          while IFS= read -r f; do
+            echo "Checking $f"
+            file "$f"
+            file "$f" | grep -Eq "1200x1600|1200 x 1600"
+          done < /tmp/newfiles.txt
+          echo "All four images are 1200x1600"
+      - name: Commit and push new images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper/
+          git status --short
+          git commit -m "Add s157 CHEAPER hero images" || echo "Nothing to commit"
+          if git push origin main; then
+            echo "Push succeeded"
+          else
+            echo "Push failed, retrying after 10 seconds"
+            sleep 10
+            git pull --rebase origin main
+            git push origin main
+          fi
+      - name: Confirm main is up to date
+        run: git pull --rebase origin main
