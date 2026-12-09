@@ -1,0 +1,45 @@
+name: tmp-s173-cheaper-cheaper
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-cheaper-cheaper
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Sync main before unpack
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/dl
+          gh release download tmp-s173-cheaper-cheaper --pattern "s173-hero-cheaper-cheaper.zip" --dir /tmp/dl
+          unzip -l /tmp/dl/s173-hero-cheaper-cheaper.zip
+      - name: Unpack zip to g2-cheaper-cheaper
+        run: |
+          unzip -o /tmp/dl/s173-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          ls -l g2-cheaper-cheaper/
+      - name: Check image size 1200x1600
+        run: |
+          unzip -Z1 /tmp/dl/s173-hero-cheaper-cheaper.zip > /tmp/ziplist.txt
+          cat /tmp/ziplist.txt
+          while IFS= read -r f; do
+            echo "Checking $f"
+            file "g2-cheaper-cheaper/$f" | grep -Eq "1200x1600|1200 x 1600"
+          done < /tmp/ziplist.txt
+          echo "All 2 files are 1200x1600"
+      - name: Commit and push
+        run: |
+          git add g2-cheaper-cheaper/
+          git diff --cached --quiet || git commit -m "Add s173 CHEAPER hero images"
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
+          git pull --rebase origin main
