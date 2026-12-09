@@ -1,0 +1,43 @@
+name: tmp-s168-komfort-life
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-komfort-life
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-komfort-life/
+      - name: Sync with main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s168-komfort-life --pattern "s168-hero-komfort-life.zip" --dir .
+      - name: Unpack hero zip
+        run: |
+          mkdir -p g2-komfort-life
+          unzip -o s168-hero-komfort-life.zip -d g2-komfort-life/
+          echo "HERO_FILE=$(unzip -Z1 s168-hero-komfort-life.zip)" >> "$GITHUB_ENV"
+          ls -l g2-komfort-life/
+      - name: Verify hero image size
+        run: |
+          file "g2-komfort-life/$HERO_FILE"
+          file "g2-komfort-life/$HERO_FILE" | grep -E "1200x1600|1200 x 1600"
+      - name: Commit and push hero image
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life/
+          git status --short
+          git commit -m "Add s168 Komfort hero image" || echo "nothing to commit"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync with main after push
+        run: git pull --rebase origin main
