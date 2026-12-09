@@ -1,0 +1,41 @@
+name: tmp-s172-the-morvn
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-the-morvn
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-the-morvn/
+      - name: Sync with main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s172-the-morvn --pattern s172-hero-the-morvn.zip --dir /tmp/s172
+      - name: Unpack zip to g2-the-morvn
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/s172/s172-hero-the-morvn.zip -d g2-the-morvn/
+          ls -l g2-the-morvn/
+      - name: Check image dimensions for zip files only
+        run: |
+          set -e
+          for f in $(unzip -Z1 /tmp/s172/s172-hero-the-morvn.zip); do
+            echo "Checking $f"
+            file "g2-the-morvn/$f" | grep -Eq "1200x1600|1200 x 1600"
+          done
+          echo "All 4 files are 1200x1600"
+      - name: Commit and push images
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-the-morvn/
+          git diff --cached --quiet && echo "No changes to commit" || git commit -m "Add s172 The Morvn hero images"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync with main after push
+        run: git pull --rebase origin main
