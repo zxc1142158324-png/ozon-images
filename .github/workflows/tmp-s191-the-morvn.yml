@@ -1,0 +1,49 @@
+name: tmp-s191-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-the-morvn
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-the-morvn/
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s191-the-morvn --pattern s191-hero-the-morvn.zip --dir /tmp
+      - name: Unzip asset to temp dir
+        run: |
+          mkdir -p /tmp/s191-hero
+          unzip -o /tmp/s191-hero-the-morvn.zip -d /tmp/s191-hero
+          unzip -l /tmp/s191-hero-the-morvn.zip
+          ls -1 /tmp/s191-hero
+      - name: Check nine files are 1200x1600
+        run: |
+          test "$(find /tmp/s191-hero -type f | wc -l)" -eq 9
+          for f in /tmp/s191-hero/*; do file "$f"; file "$f" | grep -q "1200x1600" || exit 1; done
+          echo "all nine files are 1200x1600"
+      - name: Copy files into g2-the-morvn
+        run: |
+          mkdir -p g2-the-morvn
+          cp /tmp/s191-hero/* g2-the-morvn/
+          ls -1 g2-the-morvn
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-the-morvn
+          git status --short
+          git commit -m "Add s191 The Morvn hero images" || echo "nothing to commit"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync main after push
+        run: git pull --rebase origin main
