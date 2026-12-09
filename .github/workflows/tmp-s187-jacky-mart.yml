@@ -1,0 +1,40 @@
+name: tmp-s187-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-jacky-mart/
+      - name: Sync main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s187-jacky-mart --pattern 's187-hero-jacky-mart.zip'
+          ls -l s187-hero-jacky-mart.zip
+          unzip -l s187-hero-jacky-mart.zip
+      - name: Unzip to target directory and verify size
+        run: |
+          set -e
+          FILE=$(unzip -Z1 s187-hero-jacky-mart.zip | head -n 1)
+          echo "ZIP file is $FILE"
+          unzip -o s187-hero-jacky-mart.zip -d g2-jacky-mart/
+          ls -l "g2-jacky-mart/$FILE"
+          INFO=$(file "g2-jacky-mart/$FILE")
+          echo "$INFO"
+          echo "$INFO" | grep -E '1200x1600|1200 x 1600'
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-jacky-mart/
+          git status --short
+          git commit -m "Add s187 Jacky hero image" || echo "nothing to commit"
+          git pull --rebase origin main
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
