@@ -1,0 +1,40 @@
+name: tmp-s214b2-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2 cheaper cheaper
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Sync main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-s214b2-cheaper-cheaper --pattern "s214b2-hero-cheaper-cheaper.zip" --dir .
+      - name: Unzip hero images into g2 cheaper cheaper
+        run: |
+          unzip -o s214b2-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          ls g2-cheaper-cheaper/ | wc -l
+      - name: Commit and push hero images
+        run: |
+          git add g2-cheaper-cheaper/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "tmp s214b2 cheaper cheaper hero images"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
