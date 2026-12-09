@@ -1,0 +1,44 @@
+name: tmp-s191-novus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus/
+      - name: Sync with main before unpacking
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s191-hero
+          gh release download tmp-s191-novus --pattern "s191-hero-novus.zip" --dir /tmp/s191-hero
+          ls -l /tmp/s191-hero
+      - name: Unzip hero images into g2-novus
+        run: |
+          mkdir -p g2-novus
+          unzip -o /tmp/s191-hero/s191-hero-novus.zip -d g2-novus/
+          unzip -Z1 /tmp/s191-hero/s191-hero-novus.zip
+      - name: Verify image dimensions
+        run: |
+          mapfile -t files < <(unzip -Z1 /tmp/s191-hero/s191-hero-novus.zip)
+          echo "File count ${#files[@]}"
+          test "${#files[@]}" -eq 9
+          for f in "${files[@]}"; do file "g2-novus/$f" | grep -q "1200x1600" || { echo "Bad dimensions $f"; file "g2-novus/$f"; exit 1; }; done
+      - name: Commit and push hero images
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-novus
+          git diff --cached --quiet && echo "Nothing to commit" && exit 0
+          git commit -m "Add s191 Novus hero images"
+          git pull --rebase origin main
+          git push origin main || { sleep 10; git pull --rebase origin main; git push origin main; }
