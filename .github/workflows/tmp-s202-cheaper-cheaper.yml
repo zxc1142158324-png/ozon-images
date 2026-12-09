@@ -1,0 +1,59 @@
+name: tmp-s202-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-cheaper-cheaper
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Sync main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s202-cheaper-cheaper --pattern "s202-hero-cheaper-cheaper.zip" --dir .
+      - name: List zip contents
+        run: |
+          unzip -l s202-hero-cheaper-cheaper.zip
+          unzip -Z1 s202-hero-cheaper-cheaper.zip > /tmp/zip-files.txt
+          echo "ZIP file count"
+          wc -l < /tmp/zip-files.txt
+      - name: Unzip to g2-cheaper-cheaper
+        run: |
+          mkdir -p g2-cheaper-cheaper
+          unzip -o s202-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          rm s202-hero-cheaper-cheaper.zip
+      - name: Verify image dimensions
+        run: |
+          count=$(wc -l < /tmp/zip-files.txt)
+          echo "ZIP files $count"
+          if [ "$count" != "30" ]; then echo "Expected 30 files in ZIP"; exit 1; fi
+          fail=0
+          while IFS= read -r f; do
+            info=$(file "g2-cheaper-cheaper/$f")
+            echo "$f $info"
+            echo "$info" | grep -Eq "1200x1600|1200 x 1600" || { echo "BAD SIZE $f"; fail=1; }
+          done < /tmp/zip-files.txt
+          if [ "$fail" != "0" ]; then exit 1; fi
+          echo "All 30 files are 1200x1600"
+      - name: Commit and push
+        run: |
+          git add g2-cheaper-cheaper/
+          git status --short
+          git commit -m "Add s202 CHEAPER hero images" || echo "nothing to commit"
+          git push origin main || { sleep 10; git pull --rebase origin main; git push origin main; }
+      - name: Pull after push
+        run: git pull --rebase origin main
