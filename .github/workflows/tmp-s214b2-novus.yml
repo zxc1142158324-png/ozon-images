@@ -1,0 +1,35 @@
+name: tmp-s214b2-novus
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-novus/
+      - name: Sync with main before unpacking
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset and unpack into g2-novus
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s214b2-novus --pattern "s214b2-hero-novus.zip" --dir /tmp
+          test "$(unzip -Z1 /tmp/s214b2-hero-novus.zip | wc -l)" = "43"
+          unzip -o /tmp/s214b2-hero-novus.zip -d g2-novus/
+          unzip -Z1 /tmp/s214b2-hero-novus.zip
+          git status --short
+      - name: Commit and push
+        run: |
+          git add g2-novus/
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "s214 batch 2 Novus hero images fixed version"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync with main after push
+        run: git pull --rebase origin main
