@@ -1,0 +1,45 @@
+name: tmp-s191-morvn-shop
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-morvn-shop
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+      - name: Sync with main before unpack
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s191-morvn-shop --pattern s191-hero-morvn-shop.zip --dir .
+      - name: Unpack zip to g2-morvn-shop
+        run: |
+          mkdir -p g2-morvn-shop
+          unzip -Z1 s191-hero-morvn-shop.zip > /tmp/s191-files.txt
+          wc -l /tmp/s191-files.txt
+          cat /tmp/s191-files.txt
+          unzip -o -q s191-hero-morvn-shop.zip -d g2-morvn-shop/
+          rm -f s191-hero-morvn-shop.zip
+          ls -l g2-morvn-shop/
+      - name: Verify image dimensions for the 9 files
+        run: |
+          COUNT=$(wc -l < /tmp/s191-files.txt)
+          echo "zip file count $COUNT"
+          test "$COUNT" = "9"
+          while IFS= read -r f; do echo "== $f"; file "g2-morvn-shop/$f" | grep -E "1200x1600|1200 x 1600" || { echo "BAD SIZE $f"; exit 1; }; done < /tmp/s191-files.txt
+          echo "All 9 files are 1200x1600"
+      - name: Commit and push
+        run: |
+          while IFS= read -r f; do git add "g2-morvn-shop/$f"; done < /tmp/s191-files.txt
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s191 Morvn hero images"
+          git pull --rebase origin main
+          if git push origin main; then echo "Push succeeded"; else echo "Push failed, retry after 10s"; sleep 10; git pull --rebase origin main; git push origin main; fi
