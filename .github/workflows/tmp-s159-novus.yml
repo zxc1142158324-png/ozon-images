@@ -1,0 +1,45 @@
+name: tmp s159 novus upload
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-novus only
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-novus/
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Sync main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s159-novus --pattern s159-hero-novus.zip --dir /tmp
+      - name: Unzip asset into g2-novus
+        run: |
+          mkdir -p g2-novus
+          unzip -o /tmp/s159-hero-novus.zip -d g2-novus/
+          echo "Files in g2-novus:"
+          ls -1 g2-novus | wc -l
+          ls -1 g2-novus
+      - name: Commit and push images
+        run: |
+          git add g2-novus
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add s159 Novus hero images"
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
+          git pull --rebase origin main
