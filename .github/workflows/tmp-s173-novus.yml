@@ -1,0 +1,39 @@
+name: tmp-s173-novus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-novus
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus/
+          fetch-depth: 0
+      - name: Sync with main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset and unpack to g2-novus
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p g2-novus
+          gh release download tmp-s173-novus --pattern 's173-hero-novus.zip' --dir /tmp
+          unzip -o /tmp/s173-hero-novus.zip -d g2-novus/
+          ls -l g2-novus/
+          mapfile -t FILES < <(unzip -Z1 /tmp/s173-hero-novus.zip)
+          echo "Extracted ${#FILES[@]} files from zip"
+          for f in "${FILES[@]}"; do echo "Checking $f"; file "g2-novus/$f" | grep -E '1200x1600|1200 x 1600' || { echo "Size check failed for $f"; exit 1; }; done
+      - name: Commit and push unpacked files
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-novus/
+          git status --short
+          git commit -m "Add s173 Novus hero images to g2-novus" || echo "Nothing to commit"
+          git pull --rebase origin main
+          git push origin main || { sleep 10; git pull --rebase origin main; git push origin main; }
