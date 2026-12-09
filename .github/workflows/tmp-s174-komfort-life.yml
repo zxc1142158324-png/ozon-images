@@ -1,0 +1,40 @@
+name: tmp-s174-komfort-life
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-komfort-life/
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset and unpack to temp dir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s174-komfort-life --pattern "s174-hero-komfort-life.zip" --dir /tmp
+          rm -rf /tmp/s174-hero
+          mkdir -p /tmp/s174-hero
+          unzip -o /tmp/s174-hero-komfort-life.zip -d /tmp/s174-hero
+          ls -l /tmp/s174-hero
+      - name: Verify only the five unpacked images are 1200x1600
+        run: |
+          count=$(find /tmp/s174-hero -type f | wc -l)
+          echo "unpacked file count $count"
+          test "$count" -eq 5
+          for f in /tmp/s174-hero/*; do echo "$f"; file "$f" | grep -E "1200x1600|1200 x 1600" || exit 1; done
+      - name: Copy images and push to main
+        run: |
+          cp /tmp/s174-hero/* g2-komfort-life/
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-komfort-life/
+          git status --short
+          git diff --cached --quiet && echo "nothing to commit" && exit 0
+          git commit -m "Add s174 Komfort hero images"
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
+          git pull --rebase origin main
