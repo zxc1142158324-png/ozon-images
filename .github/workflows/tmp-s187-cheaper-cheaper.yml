@@ -1,0 +1,43 @@
+name: tmp-s187-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-cheaper-cheaper
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s187-cheaper-cheaper --pattern s187-hero-cheaper-cheaper.zip --dir /tmp/asset
+      - name: Unzip into g2-cheaper-cheaper
+        run: |
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/asset/s187-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper
+          unzip -l /tmp/asset/s187-hero-cheaper-cheaper.zip
+      - name: Check image size 1200x1600
+        run: |
+          for f in $(unzip -Z1 /tmp/asset/s187-hero-cheaper-cheaper.zip); do
+            file "g2-cheaper-cheaper/$f" | grep -qE '1200x1600|1200 x 1600'
+          done
+          echo "size ok"
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-cheaper-cheaper
+          git commit -m "Add s187 CHEAPER hero image"
+          git push origin main || { sleep 10; git pull --rebase origin main; git push origin main; }
+      - name: Sync again after push
+        run: git pull --rebase origin main
