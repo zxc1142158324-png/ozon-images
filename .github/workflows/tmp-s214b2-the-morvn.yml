@@ -1,0 +1,38 @@
+name: tmp-s214b2-the-morvn
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-the-morvn
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-the-morvn/
+          fetch-depth: 0
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Sync with main before extract
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/s214b2
+          gh release download tmp-s214b2-the-morvn --pattern "s214b2-hero-the-morvn.zip" --dir /tmp/s214b2
+          ls -l /tmp/s214b2
+      - name: Extract zip into g2-the-morvn
+        run: |
+          unzip -o /tmp/s214b2/s214b2-hero-the-morvn.zip -d g2-the-morvn/
+          ls g2-the-morvn/ | wc -l
+      - name: Commit and push
+        run: |
+          git add g2-the-morvn/
+          git diff --cached --quiet && echo "No changes to commit" || git commit -m "tmp s214b2 the morvn hero images"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync after push
+        run: git pull --rebase origin main
