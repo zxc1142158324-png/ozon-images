@@ -1,0 +1,66 @@
+name: tmp-s157-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-the-morvn
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-the-morvn/
+      - name: Configure git identity
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+      - name: Sync main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s157dl
+          gh release download tmp-s157-the-morvn --pattern 's157-hero-the-morvn.zip' --dir /tmp/s157dl
+          unzip -l /tmp/s157dl/s157-hero-the-morvn.zip
+      - name: Unzip hero images
+        run: |
+          unzip -o /tmp/s157dl/s157-hero-the-morvn.zip -d g2-the-morvn/
+          ls -l g2-the-morvn/
+      - name: Verify new images are 1200x1600
+        run: |
+          cd g2-the-morvn
+          count=0
+          for f in $(unzip -Z1 /tmp/s157dl/s157-hero-the-morvn.zip); do
+            echo "Checking $f"
+            file "$f" | grep -Eq '1200x1600|1200 x 1600' || { echo "Bad size for $f"; file "$f"; exit 1; }
+            count=$((count+1))
+          done
+          test "$count" -eq 4 || { echo "Expected 4 files, got $count"; exit 1; }
+          echo "All $count files are 1200x1600"
+      - name: Commit and push images
+        run: |
+          git add g2-the-morvn/
+          git status --short
+          git commit -m "Add s157 The Morvn hero images" || echo "Nothing to commit"
+          git pull --rebase origin main
+          git push origin main || { sleep 10; git pull --rebase origin main; git push origin main; }
+      - name: Verify raw URLs return 200
+        run: |
+          sleep 5
+          for f in $(unzip -Z1 /tmp/s157dl/s157-hero-the-morvn.zip); do
+            code=""
+            for i in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/main/g2-the-morvn/$f")
+              echo "$f attempt $i $code"
+              test "$code" = "200" && break
+              sleep 5
+            done
+            test "$code" = "200" || exit 1
+          done
