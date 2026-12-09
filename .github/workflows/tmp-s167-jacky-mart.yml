@@ -1,0 +1,51 @@
+name: tmp-s167-jacky-mart
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-jacky-mart/
+      - name: Sync with main before unpacking
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s167
+          gh release download tmp-s167-jacky-mart --pattern "s167-hero-jacky-mart.zip" --dir /tmp/s167
+          ls -lh /tmp/s167
+      - name: Unzip asset into target directory
+        run: |
+          unzip -o /tmp/s167/s167-hero-jacky-mart.zip -d g2-jacky-mart/
+          unzip -Z1 /tmp/s167/s167-hero-jacky-mart.zip > /tmp/s167/file-list.txt
+          wc -l /tmp/s167/file-list.txt
+          cat /tmp/s167/file-list.txt
+      - name: Verify extracted image dimensions
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            out=$(file "g2-jacky-mart/$f")
+            echo "$out"
+            echo "$out" | grep -Eq "1200x1600|1200 x 1600" || { echo "BAD SIZE for $f"; fail=1; }
+          done < /tmp/s167/file-list.txt
+          [ "$fail" -eq 0 ]
+      - name: Commit and push extracted images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-jacky-mart/
+          git status --short
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "Add s167 Jacky hero images to g2-jacky-mart"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
