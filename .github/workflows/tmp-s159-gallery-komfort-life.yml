@@ -1,0 +1,33 @@
+name: tmp-s159-gallery-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-komfort-life/
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset and unpack
+        run: |
+          mkdir -p /tmp/dl g2-komfort-life
+          gh release download tmp-s159-gallery-komfort-life --pattern "s159-gallery-komfort-life.zip" --dir /tmp/dl
+          unzip -o /tmp/dl/s159-gallery-komfort-life.zip -d g2-komfort-life/
+          echo "files in g2-komfort-life"
+          ls g2-komfort-life/ | wc -l
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life/
+          git status --short
+          git commit -m "Add s159 gallery images to g2-komfort-life" || echo "nothing to commit"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
