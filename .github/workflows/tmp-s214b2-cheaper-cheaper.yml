@@ -24,22 +24,26 @@ jobs:
       - name: Unzip into g2-cheaper-cheaper
         run: |
           unzip -o /tmp/s214b2-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
-          echo "file count in g2-cheaper-cheaper"
-          ls g2-cheaper-cheaper/ | wc -l
-          ls g2-cheaper-cheaper/
+          echo "files in zip"
+          unzip -Z1 /tmp/s214b2-hero-cheaper-cheaper.zip
       - name: Verify image dimensions
         run: |
           fail=0
           count=0
-          for f in g2-cheaper-cheaper/*.jpg; do
+          while IFS= read -r name; do
+            f="g2-cheaper-cheaper/$name"
             count=$((count+1))
             if ! file "$f" | grep -Eq '1200x1600|1200 x 1600'; then
               echo "BAD SIZE $f"
               file "$f"
               fail=1
             fi
-          done
+          done < <(unzip -Z1 /tmp/s214b2-hero-cheaper-cheaper.zip)
           echo "checked $count files"
+          if [ "$count" -ne 43 ]; then
+            echo "expected 43 files, got $count"
+            fail=1
+          fi
           exit $fail
       - name: Commit and push
         run: |
@@ -50,3 +54,25 @@ jobs:
           git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
       - name: Final sync check
         run: git pull --rebase origin main
+      - name: Verify raw URLs after push
+        run: |
+          sleep 10
+          fail=0
+          count=0
+          while IFS= read -r name; do
+            url="https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/main/g2-cheaper-cheaper/$name"
+            count=$((count+1))
+            code=$(curl -s -o /tmp/check.jpg -w "%{http_code}" "$url")
+            if [ "$code" != "200" ]; then
+              echo "BAD HTTP $code $url"
+              fail=1
+              continue
+            fi
+            if ! file /tmp/check.jpg | grep -Eq '1200x1600|1200 x 1600'; then
+              echo "BAD SIZE $url"
+              file /tmp/check.jpg
+              fail=1
+            fi
+          done < <(unzip -Z1 /tmp/s214b2-hero-cheaper-cheaper.zip)
+          echo "checked $count raw urls"
+          exit $fail
