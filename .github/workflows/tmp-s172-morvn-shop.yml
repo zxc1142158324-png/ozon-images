@@ -1,0 +1,47 @@
+name: tmp-s172-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-morvn-shop
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+          fetch-depth: 0
+      - name: Sync with main before unpacking
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s172-morvn-shop --pattern "s172-hero-morvn-shop.zip"
+      - name: Unzip into g2-morvn-shop
+        run: |
+          mkdir -p g2-morvn-shop
+          unzip -o s172-hero-morvn-shop.zip -d g2-morvn-shop/
+          unzip -l s172-hero-morvn-shop.zip
+          ls -l g2-morvn-shop/
+      - name: Check sizes are 1200x1600 for ZIP files only
+        run: |
+          set -e
+          for f in $(unzip -Z1 s172-hero-morvn-shop.zip); do
+            echo "Checking g2-morvn-shop/$f"
+            file "g2-morvn-shop/$f"
+            file "g2-morvn-shop/$f" | grep -Eq "1200x1600|1200 x 1600" || { echo "BAD SIZE for $f"; exit 1; }
+          done
+          echo "All ZIP files are 1200x1600"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop
+          git status --short
+          git commit -m "Add s172 Morvn hero images" || echo "Nothing to commit"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
