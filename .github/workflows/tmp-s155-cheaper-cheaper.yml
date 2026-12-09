@@ -1,0 +1,48 @@
+name: tmp s155 cheaper cheaper unzip
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2 cheaper cheaper
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-cheaper-cheaper/
+          fetch-depth: 0
+      - name: Sync main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s155-cheaper-cheaper --pattern s155-hero-cheaper-cheaper.zip --dir .
+      - name: Unzip and verify dimensions
+        run: |
+          set -euo pipefail
+          mkdir -p g2-cheaper-cheaper
+          unzip -o s155-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          count=$(unzip -Z1 s155-hero-cheaper-cheaper.zip | grep -v '/$' | wc -l)
+          echo "Files in zip: $count"
+          test "$count" -eq 6
+          unzip -Z1 s155-hero-cheaper-cheaper.zip | grep -v '/$' | while IFS= read -r f; do
+            info=$(file "g2-cheaper-cheaper/$f")
+            echo "$f $info"
+            echo "$info" | grep -Eq '1200x1600|1200 x 1600'
+          done
+          ls -l g2-cheaper-cheaper/
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper
+          git status --short
+          git commit -m "Add s155 cheaper cheaper hero images"
+          git pull --rebase origin main
+          if ! git push origin main; then
+            sleep 10
+            git pull --rebase origin main
+            git push origin main
+          fi
