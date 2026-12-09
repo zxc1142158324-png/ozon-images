@@ -1,0 +1,70 @@
+name: tmp-s214b2-novus-deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-novus only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus/
+          fetch-depth: 0
+      - name: Sync with main before extract
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s214b2-novus -p "s214b2-hero-novus.zip"
+          ls -l s214b2-hero-novus.zip
+          unzip -Z1 s214b2-hero-novus.zip | tee /tmp/zip_files.txt
+          echo "ZIP file count"
+          wc -l < /tmp/zip_files.txt
+      - name: Extract zip into g2-novus
+        run: |
+          unzip -o s214b2-hero-novus.zip -d g2-novus/
+          rm s214b2-hero-novus.zip
+      - name: Commit and push
+        run: |
+          git add g2-novus/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "s214 batch 2 Novus hero images background redo version"
+            git push origin main || (sleep 10 && git push origin main)
+          fi
+      - name: Sync again after push
+        run: git pull --rebase origin main
+      - name: Verify raw URLs and image sizes
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            enc=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))' "$f")
+            url="https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/main/g2-novus/${enc}"
+            ok=0
+            for i in 1 2 3 4 5; do
+              code=$(curl -s -o /tmp/check.jpg -w "%{http_code}" -L "$url")
+              if [ "$code" = "200" ] && file /tmp/check.jpg | grep -Eq "1200 ?x ?1600"; then
+                echo "OK $f"
+                ok=1
+                break
+              fi
+              sleep 20
+            done
+            if [ "$ok" != "1" ]; then
+              echo "FAIL $f http=$code"
+              fail=1
+            fi
+          done < /tmp/zip_files.txt
+          if [ "$fail" != "0" ]; then
+            echo "Verification failed for one or more files"
+            exit 1
+          fi
+          echo "All files in the ZIP verified"
