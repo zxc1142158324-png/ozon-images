@@ -16,6 +16,8 @@ jobs:
       - name: Sync main before unpack
         run: git pull --rebase origin main
       - name: Download release asset and unpack
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/dl g2-komfort-life
           gh release download tmp-s159-gallery-komfort-life --pattern "s159-gallery-komfort-life.zip" --dir /tmp/dl
