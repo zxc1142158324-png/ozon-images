@@ -1,0 +1,56 @@
+name: tmp-s214b2-the-morvn-deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-the-morvn/
+          fetch-depth: 0
+      - name: Sync with main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/deploy
+          gh release download tmp-s214b2-the-morvn --repo zxc1142158324-png/ozon-images --pattern 's214b2-hero-the-morvn.zip' --dir /tmp/deploy
+          ls -la /tmp/deploy
+          unzip -Z1 /tmp/deploy/s214b2-hero-the-morvn.zip | tee /tmp/deploy/zip-files.txt
+          wc -l /tmp/deploy/zip-files.txt
+      - name: Unpack into target directory
+        run: unzip -o /tmp/deploy/s214b2-hero-the-morvn.zip -d g2-the-morvn/
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn/
+          git commit -m "Re-upload s214 batch 2 The Morvn hero images (43 files)" || echo "nothing to commit"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync with main after push
+        run: git pull --rebase origin main
+      - name: Verify raw URLs and image size
+        run: |
+          set -e
+          count=0
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            url="https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/main/g2-the-morvn/$f"
+            ok=0
+            for i in 1 2 3 4 5 6; do
+              code=$(curl -s -o /tmp/deploy/check.bin -w "%{http_code}" "$url" || true)
+              if [ "$code" = "200" ]; then ok=1; break; fi
+              sleep 10
+            done
+            if [ "$ok" != "1" ]; then echo "FAIL $f http $code"; exit 1; fi
+            info=$(file /tmp/deploy/check.bin)
+            echo "$f $info"
+            echo "$info" | grep -Eq "1200x1600|1200 x 1600" || { echo "FAIL size $f"; exit 1; }
+            count=$((count+1))
+          done < /tmp/deploy/zip-files.txt
+          echo "Verified $count files"
+          [ "$count" = "43" ] || { echo "FAIL count $count"; exit 1; }
