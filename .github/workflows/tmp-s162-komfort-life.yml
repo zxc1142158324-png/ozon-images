@@ -1,0 +1,44 @@
+name: tmp-s162-komfort-life
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-komfort-life
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-komfort-life/
+      - name: Sync main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s162-komfort-life --pattern 's162-hero-komfort-life.zip' --dir /tmp
+          unzip -l /tmp/s162-hero-komfort-life.zip
+          mkdir -p g2-komfort-life
+          unzip -o /tmp/s162-hero-komfort-life.zip -d g2-komfort-life/
+          ls -l g2-komfort-life/
+      - name: Check image sizes of zip files only
+        run: |
+          set -e
+          count=0
+          unzip -Z1 /tmp/s162-hero-komfort-life.zip | while IFS= read -r f; do
+            echo "Checking $f"
+            file "g2-komfort-life/$f" | grep -E '1200x1600|1200 x 1600'
+          done
+          count=$(unzip -Z1 /tmp/s162-hero-komfort-life.zip | wc -l)
+          echo "Zip file count is $count"
+          test "$count" -eq 6
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-komfort-life/
+          git status --short
+          git commit -m "Add s162 Komfort hero images" || echo "nothing to commit"
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
+          git pull --rebase origin main
