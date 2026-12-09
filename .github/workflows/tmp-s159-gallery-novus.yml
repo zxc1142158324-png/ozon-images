@@ -1,0 +1,38 @@
+name: tmp-s159-gallery-novus
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-novus
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus/
+          fetch-depth: 0
+      - name: Sync with main before unpack
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s159-gallery-novus --pattern "s159-gallery-novus.zip" --dir . --clobber
+          ls -lh s159-gallery-novus.zip
+          test "$(unzip -Z1 s159-gallery-novus.zip | wc -l)" = "37"
+      - name: Unzip into g2-novus
+        run: |
+          mkdir -p g2-novus
+          unzip -o s159-gallery-novus.zip -d g2-novus/
+          unzip -Z1 s159-gallery-novus.zip
+      - name: Commit and push
+        run: |
+          git add g2-novus/
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s159 Novus gallery images to g2-novus"
+          git pull --rebase origin main
+          if ! git push origin main; then sleep 10; git pull --rebase origin main; git push origin main; fi
