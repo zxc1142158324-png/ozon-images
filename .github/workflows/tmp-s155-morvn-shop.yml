@@ -1,0 +1,45 @@
+name: tmp-s155-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+      - name: Sync main before changes
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s155-morvn-shop --pattern s155-hero-morvn-shop.zip --dir /tmp/s155 --clobber
+      - name: Unzip and verify dimensions
+        run: |
+          mkdir -p /tmp/s155/extracted
+          unzip -o /tmp/s155/s155-hero-morvn-shop.zip -d /tmp/s155/extracted
+          echo "Files in ZIP"
+          ls -1 /tmp/s155/extracted
+          test "$(find /tmp/s155/extracted -type f | wc -l)" = 6
+          for f in /tmp/s155/extracted/*; do file "$f" | grep -Eq '1200x1600|1200 x 1600' || { echo "Bad size"; file "$f"; exit 1; }; done
+          echo "All 6 files are 1200x1600"
+      - name: Copy files into target directory
+        run: |
+          mkdir -p g2-morvn-shop
+          cp /tmp/s155/extracted/* g2-morvn-shop/
+          ls -1 g2-morvn-shop
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-morvn-shop
+          git commit -m "Add s155 Morvn hero images" || echo "Nothing to commit"
+          git push origin main || { sleep 10; git pull --rebase origin main; git push origin main; }
+      - name: Sync after push
+        run: git pull --rebase origin main
