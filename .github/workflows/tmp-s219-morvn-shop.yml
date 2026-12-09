@@ -1,0 +1,43 @@
+name: tmp-s219-morvn-shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-morvn-shop
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s219-morvn-shop --pattern s219-morvn-shop.zip --dir /tmp
+          ls -lh /tmp/s219-morvn-shop.zip
+          unzip -Z1 /tmp/s219-morvn-shop.zip
+      - name: Unzip into g2-morvn-shop
+        run: |
+          unzip -o /tmp/s219-morvn-shop.zip -d g2-morvn-shop/
+          ls -1 g2-morvn-shop/
+      - name: Verify extracted image dimensions
+        run: |
+          unzip -Z1 /tmp/s219-morvn-shop.zip > /tmp/extracted.txt
+          cat /tmp/extracted.txt
+          wc -l /tmp/extracted.txt
+          while IFS= read -r f; do file "g2-morvn-shop/$f" | grep -Eq "1200x1600|1200 x 1600" || { echo "bad size $f"; exit 1; }; done < /tmp/extracted.txt
+      - name: Commit files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop/
+          git status --short
+          git commit -m "Add #219 Morvn images" || echo "nothing to commit"
+      - name: Sync main after commit
+        run: git pull --rebase origin main
+      - name: Push with retry
+        run: git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
