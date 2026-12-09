@@ -1,0 +1,76 @@
+name: tmp-s214b2-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-jacky-mart
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-jacky-mart/
+      - name: Sync main before unzip
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-s214b2-jacky-mart --pattern 's214b2-hero-jacky-mart.zip' --dir /tmp/asset
+          ls -l /tmp/asset
+          unzip -o /tmp/asset/s214b2-hero-jacky-mart.zip -d g2-jacky-mart/
+          echo "ZIP contents"
+          unzip -l /tmp/asset/s214b2-hero-jacky-mart.zip
+          echo "s214b2 files in g2-jacky-mart"
+          ls g2-jacky-mart/ | grep '^s214b2'
+          ls g2-jacky-mart/ | grep -c '^s214b2'
+      - name: Check image sizes in worktree
+        run: |
+          set -euo pipefail
+          count=0
+          for f in g2-jacky-mart/s214b2-*.jpg; do
+            count=$((count+1))
+            info=$(file "$f")
+            echo "$f $info"
+            echo "$info" | grep -Eq '1200x1600|1200 x 1600' || { echo "BAD SIZE $f"; exit 1; }
+          done
+          echo "checked $count files"
+          test "$count" -eq 43
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git add g2-jacky-mart/
+          git status --short
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Update s214 batch 2 Jacky hero images (fixed)"
+          git push origin main || { sleep 10; git pull --rebase origin main; git push origin main; }
+      - name: Sync after push
+        run: git pull --rebase origin main
+      - name: Verify raw URLs and sizes
+        run: |
+          set -euo pipefail
+          sleep 30
+          ok=0
+          fail=0
+          for f in g2-jacky-mart/s214b2-*.jpg; do
+            name=$(basename "$f")
+            url="https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/main/g2-jacky-mart/$name"
+            code=""
+            for i in 1 2 3 4 5; do
+              code=$(curl -s -o /tmp/raw-check.jpg -w "%{http_code}" "$url" || true)
+              if [ "$code" = "200" ]; then break; fi
+              sleep 10
+            done
+            if [ "$code" != "200" ]; then echo "FAIL HTTP $code $url"; fail=$((fail+1)); continue; fi
+            info=$(file /tmp/raw-check.jpg)
+            echo "$name HTTP $code $info"
+            if echo "$info" | grep -Eq '1200x1600|1200 x 1600'; then ok=$((ok+1)); else echo "BAD SIZE $name"; fail=$((fail+1)); fi
+          done
+          echo "RAW OK $ok FAIL $fail"
+          test "$fail" -eq 0
+          test "$ok" -eq 43
