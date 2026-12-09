@@ -52,7 +52,7 @@ jobs:
           ok=0
           while read -r f; do
             code=$(curl -s -o /tmp/img.bin -w "%{http_code}" "https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/main/g2-cheaper-cheaper/$f")
-            dim=$(file /tmp/img.bin 2>/dev/null | grep -oE "[0-9]+ ?x ?[0-9]+" | head -1 | tr -d " ")
+            dim=$(file /tmp/img.bin 2>/dev/null | grep -oE "1200 ?x ?1600" | head -1 | tr -d " ")
             echo "$f $code $dim"
             if [ "$code" = "200" ] && [ "$dim" = "1200x1600" ]; then ok=$((ok+1)); fi
           done < /tmp/files.txt
@@ -62,7 +62,7 @@ jobs:
             ok=0
             while read -r f; do
               code=$(curl -s -o /tmp/img.bin -w "%{http_code}" "https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/main/g2-cheaper-cheaper/$f")
-              dim=$(file /tmp/img.bin 2>/dev/null | grep -oE "[0-9]+ ?x ?[0-9]+" | head -1 | tr -d " ")
+              dim=$(file /tmp/img.bin 2>/dev/null | grep -oE "1200 ?x ?1600" | head -1 | tr -d " ")
               echo "$f $code $dim"
               if [ "$code" = "200" ] && [ "$dim" = "1200x1600" ]; then ok=$((ok+1)); fi
             done < /tmp/files.txt
