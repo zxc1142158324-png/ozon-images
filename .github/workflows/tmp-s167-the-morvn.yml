@@ -1,0 +1,53 @@
+name: tmp-s167-the-morvn
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-the-morvn
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-the-morvn/
+          fetch-depth: 0
+      - name: Configure git and sync main before unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s167-asset
+          gh release download tmp-s167-the-morvn --pattern "s167-hero-the-morvn.zip" --dir /tmp/s167-asset
+          ls -lh /tmp/s167-asset
+          unzip -l /tmp/s167-asset/s167-hero-the-morvn.zip
+      - name: Unzip to g2-the-morvn and verify dimensions
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/s167-asset/s167-hero-the-morvn.zip -d g2-the-morvn/
+          unzip -Z1 /tmp/s167-asset/s167-hero-the-morvn.zip > /tmp/s167-files.txt
+          wc -l /tmp/s167-files.txt
+          test "$(wc -l < /tmp/s167-files.txt)" = "24"
+          while IFS= read -r f; do
+            info="$(file "g2-the-morvn/$f")"
+            echo "$info"
+            echo "$info" | grep -Eq "1200x1600|1200 x 1600" || { echo "Bad dimensions for $f"; exit 1; }
+          done < /tmp/s167-files.txt
+          echo "All 24 files are 1200x1600"
+          git status --short
+      - name: Commit and push with retry
+        run: |
+          git add g2-the-morvn/
+          git status --short
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Add s167 The Morvn hero images"
+          git pull --rebase origin main
+          if git push origin main; then exit 0; fi
+          echo "First push failed, retry after 10 seconds"
+          sleep 10
+          git pull --rebase origin main
+          git push origin main
