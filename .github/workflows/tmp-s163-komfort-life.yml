@@ -1,0 +1,40 @@
+name: tmp-s163-komfort-life
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-komfort-life
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-komfort-life/
+      - name: Sync with main before unpack
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset and unpack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s163-komfort-life --pattern 's163-hero-komfort-life.zip' --dir /tmp
+          unzip -l /tmp/s163-hero-komfort-life.zip
+          unzip -o /tmp/s163-hero-komfort-life.zip -d g2-komfort-life/
+          echo "ZIP file count"
+          unzip -Z1 /tmp/s163-hero-komfort-life.zip | wc -l
+          echo "Checking only the files inside the ZIP"
+          unzip -Z1 /tmp/s163-hero-komfort-life.zip > /tmp/zip_files.txt
+          cat /tmp/zip_files.txt
+          while IFS= read -r f; do echo "FILE $f"; file "g2-komfort-life/$f"; file "g2-komfort-life/$f" | grep -E -q '1200x1600|1200 x 1600' || { echo "SIZE CHECK FAILED for $f"; exit 1; }; done < /tmp/zip_files.txt
+          echo "All ZIP files are 1200x1600"
+      - name: Commit and push unpacked files
+        run: |
+          git add g2-komfort-life/
+          git status --short
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s163 Komfort hero images"
+          git pull --rebase origin main
+          if ! git push origin main; then sleep 10; git pull --rebase origin main; git push origin main; fi
