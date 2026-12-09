@@ -1,0 +1,35 @@
+name: tmp-s169-gallery-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip-gallery:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-jacky-mart
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-jacky-mart/
+          fetch-depth: 0
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Sync with main before download
+        run: git pull --rebase origin main
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s169-gallery-jacky-mart --pattern "s169-gallery-jacky-mart.zip" --repo zxc1142158324-png/ozon-images
+          mkdir -p g2-jacky-mart
+          unzip -o s169-gallery-jacky-mart.zip -d g2-jacky-mart/
+          ls -l g2-jacky-mart/
+      - name: Commit and push gallery images
+        run: |
+          git add g2-jacky-mart/
+          git status --short
+          git commit -m "Add s169 Jacky gallery g02-g04" || echo "Nothing to commit"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
