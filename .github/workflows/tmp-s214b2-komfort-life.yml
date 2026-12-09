@@ -1,0 +1,39 @@
+name: tmp-s214b2-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-komfort-life/
+      - name: Sync main before unzip
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download and unzip release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s214b2-komfort-life --pattern 's214b2-hero-komfort-life.zip' --dir /tmp
+          unzip -o /tmp/s214b2-hero-komfort-life.zip -d g2-komfort-life/
+          echo "Extracted files:"
+          ls -1 g2-komfort-life/
+          echo "File count:"
+          ls -1 g2-komfort-life/ | wc -l
+      - name: Commit and push
+        run: |
+          git add g2-komfort-life/
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Update s214 batch 2 Komfort hero images"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+          git status --short
