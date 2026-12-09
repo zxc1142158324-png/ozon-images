@@ -1,0 +1,50 @@
+name: tmp-s173-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-jacky-mart/
+      - name: Sync with main before extract
+        run: |
+          git pull --rebase origin main
+          git status --short
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s173
+          gh release download tmp-s173-jacky-mart --pattern s173-hero-jacky-mart.zip --dir /tmp/s173
+          ls -lh /tmp/s173
+          unzip -l /tmp/s173/s173-hero-jacky-mart.zip
+      - name: Extract ZIP to target directory
+        run: |
+          unzip -o /tmp/s173/s173-hero-jacky-mart.zip -d g2-jacky-mart/
+          ls -lh g2-jacky-mart/
+      - name: Verify extracted image dimensions
+        run: |
+          set -e
+          mapfile -t ZIP_FILES < <(unzip -Z1 /tmp/s173/s173-hero-jacky-mart.zip)
+          echo "Files in ZIP: ${#ZIP_FILES[@]}"
+          printf '%s\n' "${ZIP_FILES[@]}"
+          if [ "${#ZIP_FILES[@]}" -ne 2 ]; then echo "Expected 2 files in ZIP"; exit 1; fi
+          for f in "${ZIP_FILES[@]}"; do
+            echo "Checking $f"
+            file "g2-jacky-mart/$f"
+            file "g2-jacky-mart/$f" | grep -Eq '1200x1600|1200 x 1600' || { echo "Dimension check failed for $f"; exit 1; }
+          done
+          echo "All 2 files are 1200x1600"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-jacky-mart/
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s173 Jacky hero images"
+          git pull --rebase origin main
+          if ! git push origin main; then sleep 10; git pull --rebase origin main; git push origin main; fi
