@@ -1,0 +1,41 @@
+name: tmp-s162-the-morvn
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-the-morvn/
+      - name: Sync with main before unpack
+        run: |
+          git config pull.rebase true
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s162-the-morvn --pattern "s162-hero-the-morvn.zip"
+          ls -l s162-hero-the-morvn.zip
+      - name: Unpack and verify images
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o s162-hero-the-morvn.zip -d g2-the-morvn/
+          unzip -Z1 s162-hero-the-morvn.zip > /tmp/zip_files.txt
+          cat /tmp/zip_files.txt
+          test "$(wc -l < /tmp/zip_files.txt)" = "6"
+          while IFS= read -r f; do file "g2-the-morvn/$f" | grep -E "1200x1600|1200 x 1600"; done < /tmp/zip_files.txt
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn/
+          git status --short
+          git commit -m "Add s162 The Morvn hero images" || exit 0
+          git pull --rebase origin main
+          git push origin main || { sleep 10; git pull --rebase origin main; git push origin main; }
