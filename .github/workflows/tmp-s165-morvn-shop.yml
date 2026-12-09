@@ -1,0 +1,51 @@
+name: tmp-s165-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+      - name: Sync main before unpack
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+          git status --short
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s165-asset /tmp/s165-stage
+          gh release download tmp-s165-morvn-shop --pattern "s165-hero-morvn-shop.zip" --dir /tmp/s165-asset --clobber
+          ls -la /tmp/s165-asset
+      - name: Unpack and verify dimensions
+        run: |
+          unzip -o /tmp/s165-asset/s165-hero-morvn-shop.zip -d /tmp/s165-stage
+          echo "Files in ZIP:"
+          find /tmp/s165-stage -type f | sort
+          N=$(find /tmp/s165-stage -type f | wc -l)
+          M=$(find /tmp/s165-stage -type f -exec file {} + | grep -Ec "1200x1600|1200 x 1600")
+          echo "Files found: $N, matching 1200x1600: $M"
+          test "$N" -eq 5 && test "$M" -eq 5
+      - name: Move files and push
+        run: |
+          mkdir -p g2-morvn-shop
+          find /tmp/s165-stage -type f -exec mv {} g2-morvn-shop/ \;
+          ls -la g2-morvn-shop/
+          git add g2-morvn-shop
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add s165 Morvn hero images"
+          git pull --rebase origin main
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
