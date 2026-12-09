@@ -24,22 +24,22 @@ jobs:
       - name: Unpack zip into target dir
         run: |
           mkdir -p g2-the-morvn
+          unzip -Z1 /tmp/s176-hero-the-morvn.zip | tee /tmp/s176-list.txt
           unzip -o /tmp/s176-hero-the-morvn.zip -d g2-the-morvn
-          ls -1 g2-the-morvn
       - name: Verify image dimensions
         run: |
-          count=$(ls -1 g2-the-morvn | wc -l)
-          echo "file count $count"
+          count=$(wc -l < /tmp/s176-list.txt)
+          echo "zip file count $count"
           test "$count" -eq 16
-          for f in g2-the-morvn/*; do
-            if ! file "$f" | grep -q '1200x1600'; then echo "BAD SIZE $f"; file "$f"; exit 1; fi
-          done
+          while IFS= read -r f; do
+            if ! file "g2-the-morvn/$f" | grep -q '1200x1600'; then echo "BAD SIZE $f"; file "g2-the-morvn/$f"; exit 1; fi
+          done < /tmp/s176-list.txt
           echo "all 16 files are 1200x1600"
       - name: Commit and push
         run: |
           git config user.name "hyj19970101-ai"
           git config user.email "hyj19970101-ai@users.noreply.github.com"
-          git add g2-the-morvn
+          while IFS= read -r f; do git add "g2-the-morvn/$f"; done < /tmp/s176-list.txt
           git status --short
           git commit -m "Add s176 The Morvn hero images" || exit 0
           git pull --rebase origin main
