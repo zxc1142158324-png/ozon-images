@@ -1,0 +1,37 @@
+name: tmp-s174-morvn-shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+      - name: Sync main before unzip
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s174-morvn-shop --pattern "s174-hero-morvn-shop.zip" --dir /tmp
+          unzip -l /tmp/s174-hero-morvn-shop.zip
+      - name: Unzip to target directory
+        run: |
+          unzip -o /tmp/s174-hero-morvn-shop.zip -d g2-morvn-shop/
+          ls -l g2-morvn-shop/
+          unzip -Z1 /tmp/s174-hero-morvn-shop.zip > /tmp/zip-files.txt
+          cat /tmp/zip-files.txt
+          while IFS= read -r f; do echo "CHECK $f"; file "g2-morvn-shop/$f" | grep -E "1200x1600|1200 x 1600" || (echo "BAD SIZE $f"; exit 1); done < /tmp/zip-files.txt
+      - name: Commit and push
+        run: |
+          git add g2-morvn-shop/
+          git status --short
+          git commit -m "Add s174 Morvn hero images" || echo "nothing to commit"
+          git pull --rebase origin main
+          git push || (sleep 10; git pull --rebase origin main; git push)
