@@ -1,0 +1,53 @@
+name: tmp-s165-novus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-novus
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus/
+      - name: Sync main before unpack
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s165-novus --pattern "s165-hero-novus.zip"
+          ls -lh s165-hero-novus.zip
+          unzip -l s165-hero-novus.zip
+      - name: Unpack to g2-novus and verify sizes
+        run: |
+          unzip -o s165-hero-novus.zip -d g2-novus/
+          unzip -Z1 s165-hero-novus.zip > /tmp/zipfiles.txt
+          cat /tmp/zipfiles.txt
+          while IFS= read -r f; do
+            info=$(file "g2-novus/$f")
+            echo "$info"
+            echo "$info" | grep -Eq "1200 ?x ?1600" || { echo "Size mismatch for $f"; exit 1; }
+          done < /tmp/zipfiles.txt
+          echo "All 5 files are 1200x1600"
+      - name: Commit and push with retry
+        run: |
+          git add g2-novus/
+          git status --short
+          git commit -m "Add s165 Novus hero images" || echo "Nothing to commit"
+          if git push origin main; then
+            echo "Push succeeded"
+          else
+            echo "Push failed, retrying after 10 seconds"
+            sleep 10
+            git pull --rebase origin main
+            git push origin main
+          fi
+          git pull --rebase origin main
