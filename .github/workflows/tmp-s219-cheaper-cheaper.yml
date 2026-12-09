@@ -1,0 +1,42 @@
+name: tmp-s219-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Sync with main before unpacking
+        run: git pull --rebase origin main
+      - name: Download release asset and unpack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s219-cheaper-cheaper --pattern 's219-cheaper-cheaper.zip' --dir /tmp
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/s219-cheaper-cheaper.zip -d g2-cheaper-cheaper
+          unzip -Z1 /tmp/s219-cheaper-cheaper.zip > /tmp/s219-list.txt
+          cat /tmp/s219-list.txt
+          echo "Extracted file count"
+          wc -l < /tmp/s219-list.txt
+      - name: Verify extracted images
+        run: |
+          test "$(wc -l < /tmp/s219-list.txt)" -eq 15
+          while IFS= read -r f; do file "g2-cheaper-cheaper/$f" | grep -Eq '1200x1600|1200 x 1600' || { echo "Bad size for $f"; file "g2-cheaper-cheaper/$f"; exit 1; }; done < /tmp/s219-list.txt
+          echo "All 15 files are 1200x1600"
+      - name: Commit and push unpacked images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper
+          git status --short
+          git commit -m "Add s219 cheaper-cheaper images" || echo "Nothing to commit"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
