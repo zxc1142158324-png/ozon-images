@@ -1,0 +1,25 @@
+name: tmp-verify-s217
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+jobs:
+  verify-images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify 30 raw images
+        run: |
+          set -e
+          ok=0
+          for i in $(seq -w 1 30); do
+            f="s217-morvn-shop-$i.jpg"
+            url="https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/main/g2-morvn-shop/$f"
+            code=$(curl -s -o "/tmp/$f" -w "%{http_code}" -L "$url")
+            echo "$f HTTP $code"
+            [ "$code" = "200" ] || exit 1
+            info=$(file "/tmp/$f")
+            echo "$f $info"
+            echo "$info" | grep -Eq "1200x1600|1200 x 1600" || exit 1
+            ok=$((ok+1))
+          done
+          echo "Verified $ok files"
