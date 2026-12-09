@@ -1,0 +1,39 @@
+name: tmp-s160-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-the-morvn/
+      - name: Sync with main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset and unpack to g2-the-morvn
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s160-the-morvn --pattern s160-hero-the-morvn.zip --dir /tmp
+          unzip -o /tmp/s160-hero-the-morvn.zip -d g2-the-morvn/
+          ls -l g2-the-morvn/
+      - name: Verify dimensions of the 16 unpacked files
+        run: |
+          unzip -Z1 /tmp/s160-hero-the-morvn.zip > /tmp/zip-files.txt
+          wc -l /tmp/zip-files.txt
+          while IFS= read -r f; do info=$(file "g2-the-morvn/$f"); echo "$f $info"; echo "$info" | grep -Eq '1200x1600|1200 x 1600' || { echo "BAD SIZE $f"; exit 1; }; done < /tmp/zip-files.txt
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn/
+          git status --short
+          git commit -m "Add s160 The Morvn hero images"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
