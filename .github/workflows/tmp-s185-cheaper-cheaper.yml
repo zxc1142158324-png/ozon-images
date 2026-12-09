@@ -1,0 +1,32 @@
+name: tmp-s185-cheaper-cheaper
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Sync main before unpack
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s185-cheaper-cheaper --repo zxc1142158324-png/ozon-images --pattern "s185-hero-cheaper-cheaper.zip" --dir /tmp
+          unzip -o /tmp/s185-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          ls -1 g2-cheaper-cheaper/
+      - name: Commit and push
+        run: |
+          git add g2-cheaper-cheaper/
+          git status --short
+          git commit -m "Add s185 cheaper hero images" || exit 0
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
