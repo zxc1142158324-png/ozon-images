@@ -1,0 +1,44 @@
+name: tmp-s159-gallery-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-morvn-shop
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+          fetch-depth: 0
+      - name: Sync main with rebase before unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/dl
+          gh release download tmp-s159-gallery-morvn-shop --pattern "s159-gallery-morvn-shop.zip" --dir /tmp/dl
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/dl/s159-gallery-morvn-shop.zip -d g2-morvn-shop
+          echo "Extracted file count"
+          find g2-morvn-shop -maxdepth 1 -type f | wc -l
+          ls g2-morvn-shop
+      - name: Commit and push
+        run: |
+          git add g2-morvn-shop
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add s159 gallery images for Morvn shop (37 files)"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
