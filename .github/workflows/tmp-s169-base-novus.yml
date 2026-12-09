@@ -1,0 +1,41 @@
+name: tmp-s169-base-novus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload-base-images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-novus
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-novus/
+          fetch-depth: 0
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset and unpack to g2-novus
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s169-base-novus --pattern 's169-novus.zip' --repo zxc1142158324-png/ozon-images
+          mkdir -p g2-novus
+          unzip -o s169-novus.zip -d g2-novus/
+          ls -l g2-novus/
+      - name: Commit and push images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-novus/
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s169 Novus base images 01-04"
+          if ! git push origin main; then
+            sleep 10
+            git pull --rebase origin main
+            git push origin main
+          fi
+          git pull --rebase origin main
