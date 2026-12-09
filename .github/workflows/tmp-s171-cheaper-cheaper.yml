@@ -1,0 +1,54 @@
+name: tmp-s171-cheaper-cheaper
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target directory only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Sync main before unpacking
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+          git status --short
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s171-cheaper-cheaper --pattern 's171-hero-cheaper-cheaper.zip' --clobber
+          ls -l s171-hero-cheaper-cheaper.zip
+          unzip -l s171-hero-cheaper-cheaper.zip
+      - name: Unpack zip into target directory
+        run: |
+          mkdir -p g2-cheaper-cheaper
+          unzip -o s171-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          unzip -Z1 s171-hero-cheaper-cheaper.zip > /tmp/names.txt
+          cat /tmp/names.txt
+          echo "ZIP file count:"
+          wc -l /tmp/names.txt
+          test "$(wc -l < /tmp/names.txt)" = "24"
+      - name: Check image sizes in zip only
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            info=$(file "g2-cheaper-cheaper/$f")
+            echo "$info"
+            echo "$info" | grep -Eq '1200x1600|1200 x 1600' || { echo "SIZE MISMATCH $f"; fail=1; }
+          done < /tmp/names.txt
+          test "$fail" = "0"
+      - name: Commit and push images
+        run: |
+          git add g2-cheaper-cheaper
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s171 CHEAPER hero images"
+          if git push origin HEAD:main; then echo "Push succeeded"; else echo "Push rejected, retrying after 10s"; sleep 10; git pull --rebase origin main; git push origin HEAD:main; fi
+          git pull --rebase origin main
+          git log --oneline -3
+          git status --short
