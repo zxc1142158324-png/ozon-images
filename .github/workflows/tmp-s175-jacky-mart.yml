@@ -1,0 +1,46 @@
+name: tmp-s175-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-jacky-mart/
+          fetch-depth: 0
+      - name: Sync main before unpack
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/dl
+          gh release download tmp-s175-jacky-mart --pattern 's175-hero-jacky-mart.zip' --dir /tmp/dl
+          unzip -l /tmp/dl/s175-hero-jacky-mart.zip
+      - name: Unpack zip to target directory
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/dl/s175-hero-jacky-mart.zip -d g2-jacky-mart/
+          ls -l g2-jacky-mart/
+      - name: Verify only the zipped file size
+        run: |
+          set -e
+          INNER=$(unzip -Z1 /tmp/dl/s175-hero-jacky-mart.zip)
+          echo "Inner file is $INNER"
+          test "$(printf '%s' "$INNER" | grep -c .)" = "1"
+          file "g2-jacky-mart/$INNER"
+          file "g2-jacky-mart/$INNER" | grep -E "1200x1600|1200 x 1600"
+      - name: Commit and push to main
+        run: |
+          git add g2-jacky-mart/
+          git status --short
+          git commit -m "Add s175 Jacky hero image"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Final sync after push
+        run: git pull --rebase origin main
