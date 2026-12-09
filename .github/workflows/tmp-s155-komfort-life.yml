@@ -1,0 +1,44 @@
+name: tmp-s155-komfort-life
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-komfort-life
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-komfort-life/
+      - name: Sync with main before extract
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s155hero
+          gh release download tmp-s155-komfort-life --pattern 's155-hero-komfort-life.zip' --dir /tmp/s155hero
+          ls -l /tmp/s155hero
+      - name: Unzip asset into g2-komfort-life
+        run: |
+          unzip -o /tmp/s155hero/s155-hero-komfort-life.zip -d g2-komfort-life/
+          echo 'Extracted files'
+          unzip -Z1 /tmp/s155hero/s155-hero-komfort-life.zip
+      - name: Check dimensions of extracted files only
+        run: |
+          mapfile -t FILES < <(unzip -Z1 /tmp/s155hero/s155-hero-komfort-life.zip)
+          echo "File count ${#FILES[@]}"
+          for f in "${FILES[@]}"; do
+            echo "Checking $f"
+            file "g2-komfort-life/$f" | grep -E '1200x1600|1200 x 1600' || { echo "Dimension mismatch for $f"; exit 1; }
+          done
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life/
+          git status --short
+          git commit -m "Add s155 Komfort hero images (6 JPGs)" || echo "Nothing to commit"
+          git pull --rebase origin main
+          git push origin HEAD:main || { sleep 10; git pull --rebase origin main; git push origin HEAD:main; }
