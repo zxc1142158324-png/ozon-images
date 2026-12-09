@@ -1,0 +1,39 @@
+name: tmp-s185-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-jacky-mart/
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s185-jacky-mart --pattern 's185-hero-jacky-mart.zip' --dir /tmp
+      - name: Unpack to target dir
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s185-hero-jacky-mart.zip -d g2-jacky-mart/
+          echo "file count:"
+          ls -1 g2-jacky-mart | wc -l
+          ls -1 g2-jacky-mart
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-jacky-mart
+          git status --short
+          git commit -m "Add s185 Jacky hero images" || echo "nothing to commit"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync after push
+        run: git pull --rebase origin main
