@@ -1,0 +1,46 @@
+name: tmp-s171-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-the-morvn only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-the-morvn/
+      - name: Sync with main before unpacking
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s171-the-morvn --pattern 's171-hero-the-morvn.zip'
+      - name: List files in ZIP and check count
+        run: |
+          unzip -Z1 s171-hero-the-morvn.zip | tee /tmp/zip-files.txt
+          test "$(wc -l < /tmp/zip-files.txt)" = "24"
+      - name: Unpack ZIP into g2-the-morvn
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o s171-hero-the-morvn.zip -d g2-the-morvn/
+          rm s171-hero-the-morvn.zip
+      - name: Verify 24 files and dimensions
+        run: |
+          while IFS= read -r f; do
+            test -f "g2-the-morvn/$f"
+            file "g2-the-morvn/$f" | grep -E -q '1200x1600'
+          done < /tmp/zip-files.txt
+          echo "All 24 files verified at 1200x1600"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn
+          git commit -m "Add s171 The Morvn hero images (24 files)"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
