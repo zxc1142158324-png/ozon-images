@@ -1,0 +1,38 @@
+name: tmp-s168-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+      - name: Sync with main before extract
+        run: git pull --rebase origin main
+      - name: Download release asset and extract
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s168-morvn-shop --pattern 's168-hero-morvn-shop.zip'
+          unzip -l s168-hero-morvn-shop.zip
+          unzip -o s168-hero-morvn-shop.zip -d g2-morvn-shop/
+          FILE=$(unzip -Z1 s168-hero-morvn-shop.zip | head -n 1)
+          echo "Extracted file $FILE"
+          ls -l "g2-morvn-shop/$FILE"
+          file "g2-morvn-shop/$FILE" | grep -E '1200x1600|1200 x 1600'
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop/
+          git status --short
+          git commit -m "Add s168 Morvn hero image"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync after push
+        run: git pull --rebase origin main
