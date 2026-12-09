@@ -1,0 +1,42 @@
+name: tmp-s159-komfort-life
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-komfort-life/
+          fetch-depth: 0
+      - name: Sync with main before unpack
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/asset
+          gh release download tmp-s159-komfort-life --pattern "s159-hero-komfort-life.zip" --dir /tmp/asset
+          ls -lh /tmp/asset/
+      - name: Unzip to staging and count files
+        run: |
+          mkdir -p /tmp/extracted
+          unzip -o /tmp/asset/s159-hero-komfort-life.zip -d /tmp/extracted
+          ls -1 /tmp/extracted
+          echo "Extracted file count"
+          find /tmp/extracted -maxdepth 1 -type f | wc -l
+          test "$(find /tmp/extracted -maxdepth 1 -type f | wc -l)" -eq 18
+      - name: Copy files and commit and push
+        run: |
+          cp -a /tmp/extracted/. g2-komfort-life/
+          git add g2-komfort-life/
+          git status --short
+          git commit -m "Add s159 Komfort hero images" || echo "Nothing to commit"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
