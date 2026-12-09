@@ -1,0 +1,35 @@
+name: tmp-s185-novus
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-novus
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus/
+      - name: Sync with main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s185-novus --pattern 's185-hero-novus.zip' --dir /tmp
+      - name: Unzip to g2-novus
+        run: |
+          mkdir -p g2-novus
+          unzip -o /tmp/s185-hero-novus.zip -d g2-novus
+          echo "file count:"
+          ls -1 g2-novus | wc -l
+          ls -1 g2-novus
+      - name: Commit and push images
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-novus
+          git status --short
+          git commit -m "Add s185 Novus hero images" || echo "nothing to commit"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
