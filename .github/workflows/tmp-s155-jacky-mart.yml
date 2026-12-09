@@ -1,0 +1,57 @@
+name: tmp-s155-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-jacky-mart
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-jacky-mart/
+          fetch-depth: 0
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Sync with main before unpack
+        run: git pull --rebase origin main
+
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s155-jacky-mart --pattern "s155-hero-jacky-mart.zip"
+          echo "59d4270b836a8b6eabf87901f1ce640e  s155-hero-jacky-mart.zip" | md5sum -c -
+
+      - name: Unpack into g2-jacky-mart
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o s155-hero-jacky-mart.zip -d g2-jacky-mart/
+          unzip -Z1 s155-hero-jacky-mart.zip
+
+      - name: Verify image dimensions
+        run: |
+          unzip -Z1 s155-hero-jacky-mart.zip > /tmp/zip-list.txt
+          count=$(wc -l < /tmp/zip-list.txt)
+          test "$count" -eq 6 || { echo "Expected 6 files, got $count"; exit 1; }
+          while IFS= read -r f; do
+            info=$(file "g2-jacky-mart/$f")
+            echo "$info"
+            echo "$info" | grep -qE "1200 ?x ?1600" || { echo "BAD SIZE for $f"; exit 1; }
+          done < /tmp/zip-list.txt
+          echo "All 6 files are 1200x1600"
+
+      - name: Commit and push images
+        run: |
+          git add g2-jacky-mart
+          git commit -m "Add s155 Jacky hero images" || echo "Nothing to commit"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
