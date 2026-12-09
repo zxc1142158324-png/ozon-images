@@ -1,0 +1,50 @@
+name: tmp-s176-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-jacky-mart
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-jacky-mart/
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s176
+          gh release download tmp-s176-jacky-mart --repo zxc1142158324-png/ozon-images --pattern "s176-hero-jacky-mart.zip" --dir /tmp/s176
+          ls -lh /tmp/s176/
+      - name: Unpack zip to g2-jacky-mart
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s176/s176-hero-jacky-mart.zip -d g2-jacky-mart/
+          unzip -l /tmp/s176/s176-hero-jacky-mart.zip
+      - name: Check unpacked images
+        run: |
+          unzip -Z1 /tmp/s176/s176-hero-jacky-mart.zip | grep -v '/$' > /tmp/s176/list.txt
+          cat /tmp/s176/list.txt
+          count=0
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            count=$((count+1))
+            test -f "g2-jacky-mart/$f" || { echo "missing g2-jacky-mart/$f"; exit 1; }
+            file "g2-jacky-mart/$f" | grep -E "1200x1600|1200 x 1600" || { echo "bad size for $f"; file "g2-jacky-mart/$f"; exit 1; }
+          done < /tmp/s176/list.txt
+          echo "checked $count files"
+          [ "$count" -eq 16 ] || { echo "expected 16 files got $count"; exit 1; }
+      - name: Commit and push unpacked images
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-jacky-mart/
+          git status --short
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Add s176 Jacky hero images"
+          git pull --rebase origin main
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
