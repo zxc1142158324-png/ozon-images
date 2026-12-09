@@ -1,0 +1,54 @@
+name: tmp-s176-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-morvn-shop
+      - name: Sync main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s176-morvn-shop --pattern "s176-hero-morvn-shop.zip" --clobber
+          ls -l s176-hero-morvn-shop.zip
+      - name: Unzip into g2-morvn-shop
+        run: |
+          mkdir -p g2-morvn-shop
+          unzip -Z1 s176-hero-morvn-shop.zip > /tmp/s176-files.txt
+          wc -l /tmp/s176-files.txt
+          unzip -o s176-hero-morvn-shop.zip -d g2-morvn-shop
+          rm -f s176-hero-morvn-shop.zip
+          ls -1 g2-morvn-shop
+      - name: Check image dimensions
+        run: |
+          count=0
+          while IFS= read -r f; do
+            if file "g2-morvn-shop/$f" | grep -q -E "1200x1600|1200 x 1600"; then count=$((count+1)); else echo "BAD SIZE $f"; file "g2-morvn-shop/$f"; fi
+          done < /tmp/s176-files.txt
+          echo "files with 1200x1600 $count"
+          test "$count" -eq 16
+      - name: Commit and push images
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-morvn-shop
+          git status --short
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Add s176 Morvn hero images"
+          git pull --rebase origin main
+          if ! git push origin main; then
+            sleep 10
+            git pull --rebase origin main
+            git push origin main
+          fi
