@@ -1,0 +1,48 @@
+name: tmp-s176-komfort-life
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-komfort-life
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-komfort-life/
+      - name: Configure git identity
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s176dl
+          gh release download tmp-s176-komfort-life --pattern "s176-hero-komfort-life.zip" --dir /tmp/s176dl
+          ls -l /tmp/s176dl
+      - name: Unzip asset into g2-komfort-life
+        run: |
+          mkdir -p g2-komfort-life
+          unzip -o /tmp/s176dl/s176-hero-komfort-life.zip -d g2-komfort-life/
+          unzip -Z1 /tmp/s176dl/s176-hero-komfort-life.zip
+      - name: Verify image dimensions
+        run: |
+          unzip -Z1 /tmp/s176dl/s176-hero-komfort-life.zip > /tmp/s176-list.txt
+          wc -l /tmp/s176-list.txt
+          while IFS= read -r n; do file "g2-komfort-life/$n" | grep -E "1200x1600|1200 x 1600" || { echo "BAD SIZE $n"; exit 1; }; done < /tmp/s176-list.txt
+          echo "All files in the ZIP are 1200x1600"
+      - name: Commit and push images
+        run: |
+          git add g2-komfort-life/
+          git status --short
+          git commit -m "Add s176 Komfort hero images" || echo "nothing to commit"
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
+      - name: Sync main after push
+        run: git pull --rebase origin main
