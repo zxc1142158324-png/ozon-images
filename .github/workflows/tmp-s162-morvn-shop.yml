@@ -1,0 +1,48 @@
+name: tmp-s162-morvn-shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-morvn-shop only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+      - name: Sync with main before unpack
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s162-morvn-shop --repo zxc1142158324-png/ozon-images --pattern "s162-hero-morvn-shop.zip" --dir /tmp/s162
+          ls -l /tmp/s162
+          unzip -l /tmp/s162/s162-hero-morvn-shop.zip
+      - name: Unpack into g2-morvn-shop
+        run: |
+          unzip -o /tmp/s162/s162-hero-morvn-shop.zip -d g2-morvn-shop/
+          echo "Unpacked files"
+          unzip -Z1 /tmp/s162/s162-hero-morvn-shop.zip
+      - name: Check only the six new files are 1200x1600
+        run: |
+          cd g2-morvn-shop
+          fail=0
+          for f in $(unzip -Z1 /tmp/s162/s162-hero-morvn-shop.zip); do
+            info=$(file "$f")
+            echo "$f $info"
+            if ! echo "$info" | grep -Eq "1200x1600|1200 x 1600"; then echo "BAD SIZE $f"; fail=1; fi
+          done
+          test "$fail" -eq 0
+      - name: Commit and push
+        run: |
+          git add g2-morvn-shop/
+          git status --short
+          git commit -m "Add s162 Morvn hero images" || echo "Nothing to commit"
+          git push origin HEAD:main || (sleep 10 && git pull --rebase origin main && git push origin HEAD:main)
+      - name: Sync again after push
+        run: git pull --rebase origin main
