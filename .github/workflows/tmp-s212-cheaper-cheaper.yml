@@ -1,0 +1,49 @@
+name: tmp-s212-cheaper-cheaper
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse target directory
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-cheaper-cheaper/
+      - name: Sync main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s212-cheaper-cheaper --pattern s212-hero-cheaper-cheaper.zip --dir /tmp/s212
+      - name: Unzip hero package
+        run: |
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/s212/s212-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          unzip -l /tmp/s212/s212-hero-cheaper-cheaper.zip
+      - name: Verify two files and dimensions
+        run: |
+          set -e
+          count=$(unzip -Z1 /tmp/s212/s212-hero-cheaper-cheaper.zip | wc -l)
+          echo "zip file count $count"
+          test "$count" = "2"
+          for f in $(unzip -Z1 /tmp/s212/s212-hero-cheaper-cheaper.zip); do
+            echo "checking $f"
+            case "$f" in */*) echo "nested path in zip $f"; exit 1;; esac
+            info=$(file "g2-cheaper-cheaper/$f")
+            echo "$info"
+            echo "$info" | grep -Eq '1200x1600|1200 x 1600'
+          done
+          git status --short
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper/
+          git status --short
+          git commit -m "Add s212 CHEAPER hero images"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
