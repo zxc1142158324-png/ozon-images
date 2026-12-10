@@ -1,0 +1,37 @@
+name: tmp-s196-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-jacky-mart/
+      - name: Sync with main before unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s196-jacky-mart --pattern "s196-hero-jacky-mart.zip" --dir /tmp/s196
+          unzip -l /tmp/s196/s196-hero-jacky-mart.zip
+      - name: Unzip into g2-jacky-mart
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s196/s196-hero-jacky-mart.zip -d g2-jacky-mart/
+          ls -R g2-jacky-mart
+      - name: Commit and push
+        run: |
+          git add g2-jacky-mart
+          git status --short
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s196 Jacky hero image"
+          git pull --rebase origin main
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
