@@ -35,5 +35,10 @@ jobs:
           git add g2-jacky-mart
           git status --short
           git commit -m "Add s230-jacky-mart images (28)"
-          git pull --rebase
-          git push
+          ok=0
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if git pull --rebase && git push; then ok=1; break; fi
+            echo "push attempt $attempt failed, retrying in 10s..."
+            sleep 10
+          done
+          test "$ok" = "1"
