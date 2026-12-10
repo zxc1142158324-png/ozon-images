@@ -1,0 +1,55 @@
+name: tmp-s223-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-jacky-mart
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s223
+          gh release download tmp-s223-jacky-mart --pattern 's223-jacky-mart.zip' --dir /tmp/s223
+      - name: Unzip and verify images
+        run: |
+          set -euo pipefail
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s223/s223-jacky-mart.zip -d g2-jacky-mart
+          count=0
+          for i in 01 02 03 04 05 06 07; do
+            f="g2-jacky-mart/s223-jacky-mart-$i.jpg"
+            test -f "$f"
+            count=$((count + 1))
+          done
+          echo "verified file count $count"
+          test "$count" -eq 7
+          for i in 01 02 03 04 05 06 07; do
+            f="g2-jacky-mart/s223-jacky-mart-$i.jpg"
+            dims=$(file "$f" | grep -oE '[0-9]+ ?x ?[0-9]+' | tail -n 1)
+            echo "$f $dims"
+            case "$dims" in
+              "1200x1600"|"1200 x 1600") ;;
+              *) echo "bad dimensions for $f got $dims"; exit 1 ;;
+            esac
+          done
+      - name: Commit and push images
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for i in 01 02 03 04 05 06 07; do
+            git add "g2-jacky-mart/s223-jacky-mart-$i.jpg"
+          done
+          git commit -m "Add s223 Jacky Mart images" || echo "nothing to commit"
+          git pull --rebase
+          git push || (sleep 10; git pull --rebase; git push)
