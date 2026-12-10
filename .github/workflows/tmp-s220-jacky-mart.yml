@@ -1,0 +1,39 @@
+name: tmp-s220-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-jacky-mart/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 0
+      - name: Download release asset
+        run: |
+          curl -L -o /tmp/pkg.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-s220-jacky-mart/s220-jacky-mart.zip"
+          ls -lh /tmp/pkg.zip
+          sha256sum /tmp/pkg.zip
+      - name: Unzip into target dir
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/pkg.zip -d g2-jacky-mart/
+          ls -l g2-jacky-mart/
+      - name: Verify file list
+        run: |
+          for i in 01 02 03 04 05; do test -f "g2-jacky-mart/s220-jacky-mart-$i.jpg" || { echo "missing s220-jacky-mart-$i.jpg"; exit 1; }; done
+          echo "verified 5 files"
+      - name: Commit and push with rebase before every attempt
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-jacky-mart/
+          git status --short
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Add s220-jacky-mart images"
+          for attempt in 1 2 3; do git pull --rebase origin main && git push origin main && break || { echo "push attempt $attempt failed"; sleep 5; }; done
+          git log --oneline -3
