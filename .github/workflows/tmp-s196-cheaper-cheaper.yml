@@ -1,0 +1,46 @@
+name: tmp-s196-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target directory only
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s196-cheaper-cheaper --pattern "s196-hero-cheaper-cheaper.zip" --dir /tmp/asset
+      - name: Unpack zip into target dir
+        run: |
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/asset/s196-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          ls -la g2-cheaper-cheaper/
+      - name: Verify zipped file size is 1200x1600
+        run: |
+          unzip -Z1 /tmp/asset/s196-hero-cheaper-cheaper.zip > /tmp/zip_files.txt
+          cat /tmp/zip_files.txt
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            file "g2-cheaper-cheaper/$f"
+            file "g2-cheaper-cheaper/$f" | grep -Eq '1200x1600|1200 x 1600' || { echo "Size check failed for $f"; exit 1; }
+          done < /tmp/zip_files.txt
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper
+          git diff --cached --quiet && { echo "Nothing to commit"; exit 0; }
+          git commit -m "Add s196 CHEAPER hero image"
+          git pull --rebase origin main
+          git push origin main || { sleep 10; git pull --rebase origin main; git push origin main; }
