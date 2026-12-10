@@ -1,0 +1,47 @@
+name: tmp-s196-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-morvn-shop
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-morvn-shop/
+      - name: Sync main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s196-morvn-shop --pattern s196-hero-morvn-shop.zip
+      - name: Unpack zip to target dir
+        run: |
+          mkdir -p g2-morvn-shop
+          unzip -o s196-hero-morvn-shop.zip -d g2-morvn-shop/
+          ls -l g2-morvn-shop/
+      - name: Verify only zip file dimensions
+        run: |
+          COUNT=$(unzip -Z1 s196-hero-morvn-shop.zip | wc -l)
+          echo "zip file count $COUNT"
+          test "$COUNT" = "1"
+          INNER=$(unzip -Z1 s196-hero-morvn-shop.zip | head -n 1)
+          echo "inner file $INNER"
+          file "g2-morvn-shop/$INNER"
+          file "g2-morvn-shop/$INNER" | grep -E "1200x1600|1200 x 1600"
+      - name: Commit and push with retry
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@users.noreply.github.com"
+          git add g2-morvn-shop/
+          git status --short
+          git commit -m "Add s196 Morvn hero image" || echo "nothing to commit"
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
+      - name: Sync main after push
+        run: git pull --rebase origin main
