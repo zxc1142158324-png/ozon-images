@@ -1,0 +1,49 @@
+name: tmp-s223-morvn-shop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-morvn-shop
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-morvn-shop
+          sparse-checkout-cone-mode: false
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/dl
+          gh release download tmp-s223-morvn-shop --pattern 's223-morvn-shop.zip' --dir /tmp/dl
+          ls -l /tmp/dl
+      - name: Unzip and verify images
+        run: |
+          unzip -o /tmp/dl/s223-morvn-shop.zip -d g2-morvn-shop/
+          count=0
+          for i in 01 02 03 04 05 06 07; do
+            f="g2-morvn-shop/s223-morvn-shop-$i.jpg"
+            test -f "$f" || { echo "missing $f"; exit 1; }
+            dims=$(file "$f" | grep -oE '[0-9]+x[0-9]+' | head -n 1)
+            echo "$f dims=$dims"
+            [ "$dims" = "1200x1600" ] || { echo "bad dimensions $f $dims"; exit 1; }
+            count=$((count + 1))
+          done
+          echo "verified count=$count"
+          [ "$count" -eq 7 ] || exit 1
+      - name: Commit and push images
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-morvn-shop
+          git status --short
+          git diff --cached --quiet && echo "nothing to commit" && exit 0
+          git commit -m "Add s223-morvn-shop images"
+          git pull --rebase
+          git push || { sleep 10; git pull --rebase; git push; }
