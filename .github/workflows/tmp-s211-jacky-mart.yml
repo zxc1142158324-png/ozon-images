@@ -1,0 +1,50 @@
+name: tmp-s211-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-jacky-mart/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 0
+      - name: Sync main before unzip
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git pull --rebase origin main
+          git status --short
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s211-jacky-mart --pattern "s211-hero-jacky-mart.zip" --dir /tmp
+          ls -lh /tmp/s211-hero-jacky-mart.zip
+          sha256sum /tmp/s211-hero-jacky-mart.zip
+          unzip -Z1 /tmp/s211-hero-jacky-mart.zip | tee /tmp/zip-list.txt
+          echo "zip file count $(wc -l < /tmp/zip-list.txt)"
+      - name: Unzip into target dir
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s211-hero-jacky-mart.zip -d g2-jacky-mart/
+          ls -l g2-jacky-mart/
+      - name: Verify the 18 files from the zip
+        run: |
+          count=$(wc -l < /tmp/zip-list.txt)
+          test "$count" = "18" || { echo "expected 18 files in zip, got $count"; exit 1; }
+          while IFS= read -r f; do test -f "g2-jacky-mart/$f" || { echo "missing $f"; exit 1; }; out=$(file "g2-jacky-mart/$f"); echo "$out"; echo "$out" | grep -Eq "1200x1600|1200 x 1600" || { echo "wrong size $f"; exit 1; }; done < /tmp/zip-list.txt
+          echo "verified 18 files at 1200x1600"
+      - name: Commit and push
+        run: |
+          git add g2-jacky-mart/
+          git status --short
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Add s211 Jacky hero images"
+          git push origin main || { echo "push failed, retry after 10s"; sleep 10; git pull --rebase origin main; git push origin main; }
+          git pull --rebase origin main
+          git log --oneline -3
