@@ -1,0 +1,35 @@
+name: tmp-s203-cheaper-cheaper
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/tmp-s203-cheaper-cheaper.yml
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-cheaper-cheaper
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-cheaper-cheaper/
+      - name: Sync with main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset and unpack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s203-cheaper-cheaper --pattern 's203-hero-cheaper-cheaper.zip' --dir /tmp
+          unzip -o /tmp/s203-hero-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          ls -l g2-cheaper-cheaper/
+      - name: Commit and push unpacked files
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-cheaper-cheaper/
+          git status --short
+          git commit -m "Add s203 CHEAPER hero images" || echo "nothing to commit"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
