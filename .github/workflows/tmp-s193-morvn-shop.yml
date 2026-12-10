@@ -1,0 +1,40 @@
+name: tmp-s193-morvn-shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+          fetch-depth: 0
+      - name: Sync main before unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s193-asset
+          gh release download tmp-s193-morvn-shop --pattern "s193-hero-morvn-shop.zip" --dir /tmp/s193-asset
+          ls -lh /tmp/s193-asset
+          unzip -l /tmp/s193-asset/s193-hero-morvn-shop.zip
+      - name: Unzip into g2-morvn-shop
+        run: |
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/s193-asset/s193-hero-morvn-shop.zip -d g2-morvn-shop/
+          git status --porcelain
+      - name: Commit and push
+        run: |
+          git add g2-morvn-shop
+          git status --porcelain
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s193 Morvn hero images"
+          git pull --rebase origin main
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
