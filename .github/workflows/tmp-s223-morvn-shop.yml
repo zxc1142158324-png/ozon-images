@@ -30,7 +30,8 @@ jobs:
           for i in 01 02 03 04 05 06 07; do
             f="g2-morvn-shop/s223-morvn-shop-$i.jpg"
             test -f "$f" || { echo "missing $f"; exit 1; }
-            dims=$(file "$f" | grep -oE '[0-9]+x[0-9]+' | head -n 1)
+            file "$f"
+            dims=$(file "$f" | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
             echo "$f dims=$dims"
             [ "$dims" = "1200x1600" ] || { echo "bad dimensions $f $dims"; exit 1; }
             count=$((count + 1))
