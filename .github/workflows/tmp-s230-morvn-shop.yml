@@ -34,5 +34,6 @@ jobs:
           git config user.email "hyj19970101-ai@users.noreply.github.com"
           git add g2-morvn-shop
           git status --short
+          git commit -m "Add s230-morvn-shop images (28)"
           git pull --rebase
           git push
