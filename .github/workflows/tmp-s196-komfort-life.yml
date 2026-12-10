@@ -1,0 +1,48 @@
+name: tmp-s196-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-komfort-life
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: g2-komfort-life/
+      - name: Configure git identity
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+      - name: Sync main before unzip
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s196-asset
+          gh release download tmp-s196-komfort-life --pattern "s196-hero-komfort-life.zip" --dir /tmp/s196-asset --repo zxc1142158324-png/ozon-images
+          ls -l /tmp/s196-asset
+      - name: Unzip to g2-komfort-life
+        run: |
+          mkdir -p g2-komfort-life
+          unzip -o /tmp/s196-asset/s196-hero-komfort-life.zip -d g2-komfort-life/
+          ls -l g2-komfort-life
+      - name: Verify unzipped file size 1200x1600
+        run: |
+          INNER=$(unzip -Z1 /tmp/s196-asset/s196-hero-komfort-life.zip | head -n 1)
+          echo "Inner file $INNER"
+          file "g2-komfort-life/$INNER" | tee /tmp/file-out.txt
+          grep -E "1200x1600|1200 x 1600" /tmp/file-out.txt
+      - name: Commit and push
+        run: |
+          git add g2-komfort-life
+          git diff --cached --quiet && echo "Nothing to commit" && exit 0
+          git commit -m "Add s196 Komfort hero image"
+          git pull --rebase origin main
+          git push origin main || (sleep 10 && git pull --rebase origin main && git push origin main)
