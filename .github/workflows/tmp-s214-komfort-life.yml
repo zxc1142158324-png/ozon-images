@@ -1,0 +1,59 @@
+name: tmp-s214-komfort-life
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout sparse g2-komfort-life
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-komfort-life/
+      - name: Configure git
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+      - name: Sync before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/pkg
+          gh release download tmp-s214-komfort-life --pattern "s214-hero-komfort-life.zip" --dir /tmp/pkg --repo zxc1142158324-png/ozon-images
+          ls -lh /tmp/pkg
+          unzip -Z1 /tmp/pkg/s214-hero-komfort-life.zip | tee /tmp/pkg/list.txt
+          test "$(wc -l < /tmp/pkg/list.txt)" = "66"
+      - name: Unpack and verify 66 files
+        run: |
+          unzip -o /tmp/pkg/s214-hero-komfort-life.zip -d g2-komfort-life/
+          count=$(wc -l < /tmp/pkg/list.txt)
+          echo "zip file count is $count"
+          test "$count" = "66"
+          fail=0
+          while IFS= read -r f; do
+            p="g2-komfort-life/$f"
+            if [ ! -f "$p" ]; then echo "MISSING $p"; fail=1; continue; fi
+            info=$(file "$p")
+            echo "$f $info"
+            echo "$info" | grep -Eq "1200x1600|1200 x 1600" || { echo "BAD SIZE $p"; fail=1; }
+          done < /tmp/pkg/list.txt
+          test "$fail" = "0"
+          echo "ALL 66 FILES OK 1200x1600"
+      - name: Commit and push
+        run: |
+          git add g2-komfort-life
+          git status --short
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Add s214 komfort-life hero images batch-1 (66 files)"
+          if git push origin main; then echo "push ok"; exit 0; fi
+          echo "push failed, retry after 10s"
+          sleep 10
+          git pull --rebase origin main
+          git push origin main
