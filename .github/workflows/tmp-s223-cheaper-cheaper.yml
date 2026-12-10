@@ -1,0 +1,54 @@
+name: tmp-s223-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-cheaper-cheaper only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-cheaper-cheaper
+
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s223
+          gh release download tmp-s223-cheaper-cheaper --pattern 's223-cheaper-cheaper.zip' --dir /tmp/s223
+
+      - name: Unzip files into target directory
+        run: |
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/s223/s223-cheaper-cheaper.zip -d g2-cheaper-cheaper
+
+      - name: Verify file count
+        run: |
+          for i in 01 02 03 04 05 06 07; do
+            f="g2-cheaper-cheaper/s223-cheaper-cheaper-$i.jpg"
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
+          echo "all 7 files present"
+
+      - name: Verify image dimensions
+        run: |
+          for i in 01 02 03 04 05 06 07; do
+            f="g2-cheaper-cheaper/s223-cheaper-cheaper-$i.jpg"
+            dims=$(file "$f" | grep -oE '1200x1600|1200 x 1600' | tail -n 1)
+            if [ "$dims" != "1200x1600" ] && [ "$dims" != "1200 x 1600" ]; then echo "bad dimensions for $f got [$dims]"; file "$f"; exit 1; fi
+          done
+          echo "all dimensions 1200x1600"
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper/s223-cheaper-cheaper-01.jpg g2-cheaper-cheaper/s223-cheaper-cheaper-02.jpg g2-cheaper-cheaper/s223-cheaper-cheaper-03.jpg g2-cheaper-cheaper/s223-cheaper-cheaper-04.jpg g2-cheaper-cheaper/s223-cheaper-cheaper-05.jpg g2-cheaper-cheaper/s223-cheaper-cheaper-06.jpg g2-cheaper-cheaper/s223-cheaper-cheaper-07.jpg
+          git commit -m "Add s223 cheaper cheaper images" || echo "nothing to commit"
+          git pull --rebase
+          git push || { sleep 10; git pull --rebase; git push; }
