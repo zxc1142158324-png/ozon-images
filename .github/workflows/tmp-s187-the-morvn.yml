@@ -1,0 +1,41 @@
+name: tmp-s187-the-morvn
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sparse g2-the-morvn
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-the-morvn/
+          fetch-depth: 0
+      - name: Configure git identity
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+      - name: Sync with main before unpack
+        run: git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s187asset
+          gh release download tmp-s187-the-morvn --pattern "s187-hero-the-morvn.zip" --dir /tmp/s187asset
+          unzip -l /tmp/s187asset/s187-hero-the-morvn.zip
+      - name: Unpack hero image into g2-the-morvn
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/s187asset/s187-hero-the-morvn.zip -d g2-the-morvn/
+          ls -l g2-the-morvn/
+      - name: Verify image size 1200x1600
+        run: |
+          unzip -Z1 /tmp/s187asset/s187-hero-the-morvn.zip | while IFS= read -r f; do file "g2-the-morvn/$f" | grep -E "1200x1600|1200 x 1600"; done
+      - name: Commit and push
+        run: |
+          git add g2-the-morvn/
+          git commit -m "Add s187 The Morvn hero image" || echo "nothing to commit"
+          git pull --rebase origin main
+          git push origin main || (sleep 10; git pull --rebase origin main; git push origin main)
