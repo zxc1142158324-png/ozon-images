@@ -1,0 +1,54 @@
+name: tmp-s211-morvn-shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-morvn-shop/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 0
+      - name: Sync with main before unzip
+        run: |
+          git pull --rebase origin main
+          git log --oneline -3
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s211-morvn-shop -p "s211-hero-morvn-shop.zip" -D /tmp
+          ls -lh /tmp/s211-hero-morvn-shop.zip
+          echo "217b7648e55cca71df1e78826fb873ee  /tmp/s211-hero-morvn-shop.zip" | md5sum -c -
+      - name: Unzip into target dir
+        run: |
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/s211-hero-morvn-shop.zip -d g2-morvn-shop/
+          ls -l g2-morvn-shop/
+      - name: Verify extracted files
+        run: |
+          count=$(unzip -Z1 /tmp/s211-hero-morvn-shop.zip | wc -l)
+          echo "zip file count $count"
+          test "$count" -eq 18 || { echo "expected 18 files"; exit 1; }
+          for f in $(unzip -Z1 /tmp/s211-hero-morvn-shop.zip); do test -f "g2-morvn-shop/$f" || { echo "missing $f"; exit 1; }; done
+          echo "verified 18 files"
+      - name: Commit and push with retry
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-morvn-shop/
+          git status --short
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Add s211-morvn-shop images"
+          pushed=0
+          for attempt in 1 2; do
+            if git pull --rebase origin main && git push origin main; then pushed=1; break; fi
+            echo "push attempt $attempt failed"
+            sleep 10
+          done
+          test "$pushed" -eq 1 || { echo "push failed after 2 attempts"; exit 1; }
+          git log --oneline -3
