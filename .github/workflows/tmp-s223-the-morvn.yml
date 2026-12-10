@@ -1,0 +1,58 @@
+name: tmp-s223-the-morvn
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-the-morvn only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-the-morvn
+          sparse-checkout-cone-mode: false
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s223-the-morvn --pattern 's223-the-morvn.zip' --dir /tmp
+          ls -l /tmp/s223-the-morvn.zip
+      - name: Unzip into g2-the-morvn
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/s223-the-morvn.zip -d g2-the-morvn
+          ls -l g2-the-morvn
+      - name: Verify file count and names
+        run: |
+          count=0
+          for i in 01 02 03 04 05 06 07; do
+            f="g2-the-morvn/s223-the-morvn-$i.jpg"
+            test -f "$f" || { echo "MISSING $f"; exit 1; }
+            count=$((count+1))
+          done
+          echo "count=$count"
+          test "$count" -eq 7
+      - name: Verify dimensions
+        run: |
+          for i in 01 02 03 04 05 06 07; do
+            f="g2-the-morvn/s223-the-morvn-$i.jpg"
+            dims=$(file "$f" | grep -oE '[0-9]+ ?x ?[0-9]+' | tail -n 1)
+            echo "$f dims=$dims"
+            case "$dims" in
+              "1200x1600"|"1200 x 1600") ;;
+              *) echo "BAD DIMENSIONS $f $dims"; exit 1;;
+            esac
+          done
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-the-morvn/s223-the-morvn-01.jpg g2-the-morvn/s223-the-morvn-02.jpg g2-the-morvn/s223-the-morvn-03.jpg g2-the-morvn/s223-the-morvn-04.jpg g2-the-morvn/s223-the-morvn-05.jpg g2-the-morvn/s223-the-morvn-06.jpg g2-the-morvn/s223-the-morvn-07.jpg
+          git commit -m "Add s223 The Morvn images" || echo "nothing to commit"
+          git pull --rebase
+          git push || { sleep 10; git pull --rebase; git push; }
