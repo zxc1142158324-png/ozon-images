@@ -1,0 +1,50 @@
+name: tmp-s236-s239
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s236-s239'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop
+            g2-komfort-life
+            g2-cheaper-cheaper
+            g2-jacky-mart
+            g2-novus
+            g2-the-morvn
+          sparse-checkout-cone-mode: false
+      - name: Unzip and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git pull --rebase origin main
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/zxc1142158324-png/ozon-images/releases/tags/tmp-s236-s239" -o /tmp/rel.json
+          for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+            for spec in "s236 7" "s239 14"; do
+              set -- $spec
+              ASSET_URL=$(python3 -c "import json;d=json.load(open('/tmp/rel.json'));print([a['url'] for a in d.get('assets',[]) if a['name']=='$1-$slug.zip'][0])")
+              curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$ASSET_URL" -o /tmp/pkg.zip
+              mkdir -p g2-$slug
+              unzip -o /tmp/pkg.zip -d g2-$slug
+              COUNT=$(ls g2-$slug/$1-$slug-*.jpg | wc -l)
+              echo "$1 $slug count=$COUNT"
+              test "$COUNT" -eq $2
+            done
+          done
+          git add g2-morvn-shop g2-komfort-life g2-cheaper-cheaper g2-jacky-mart g2-novus g2-the-morvn
+          git commit -m "s236+s239 images all shops"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin main && break
+            sleep 10
+          done
