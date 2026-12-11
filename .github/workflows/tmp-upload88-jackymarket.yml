@@ -1,0 +1,74 @@
+name: tmp-upload88-jackymarket
+on:
+  push:
+    branches: [main]
+    paths:
+      - upload88-jackymarket.zip
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tmp-upload88-jackymarket
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            /upload88-jackymarket.zip
+            /.github/workflows/tmp-upload88-jackymarket.yml
+            /g6-12.1/938373918529/jackymarket/
+          sparse-checkout-cone-mode: false
+      - name: Extract 54 files and push
+        run: |
+          set -euo pipefail
+          if [ ! -f upload88-jackymarket.zip ]; then echo "zip absent; nothing to do"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+          test "$(stat -c%s upload88-jackymarket.zip)" = "13729185"
+          rm -rf /tmp/extract88
+          mkdir -p /tmp/extract88
+          unzip -q -o upload88-jackymarket.zip -d /tmp/extract88
+          rm -rf /tmp/extract88/__MACOSX
+          find /tmp/extract88 -name .DS_Store -delete
+          src=/tmp/extract88
+          top_files=$(find "$src" -maxdepth 1 -type f | wc -l)
+          top_dirs=$(find "$src" -maxdepth 1 -mindepth 1 -type d | wc -l)
+          if [ "$top_files" -eq 0 ] && [ "$top_dirs" -eq 1 ]; then src=$(find "$src" -maxdepth 1 -mindepth 1 -type d); fi
+          count=$(find "$src" -type f | wc -l)
+          echo "extracted file count: $count"
+          find "$src" -type f | sort
+          test "$count" -eq 54
+          dest=g6-12.1/938373918529/jackymarket
+          mkdir -p "$dest"
+          cp -a "$src"/. "$dest"/
+          dest_count=$(find "$dest" -type f | wc -l)
+          echo "destination file count: $dest_count"
+          test "$dest_count" -eq 54
+          test -z "$(find "$dest" -type f -empty -print -quit)"
+          git rm -q upload88-jackymarket.zip
+          git add "$dest"
+          git status --short
+          git commit -m "Add jackymarket images 938373918529 (54 files)"
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then pushed=1; break; fi
+            echo "push attempt $attempt failed; rebasing"
+            git pull --rebase origin main
+            sleep 5
+          done
+          test "$pushed" -eq 1
+      - name: Remove tmp workflow
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          if [ ! -f .github/workflows/tmp-upload88-jackymarket.yml ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/tmp-upload88-jackymarket.yml
+          git commit -m "Remove tmp workflow upload88-jackymarket" || exit 0
+          git push origin HEAD:main || true
