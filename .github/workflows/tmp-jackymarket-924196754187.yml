@@ -1,0 +1,44 @@
+name: tmp-jackymarket-924196754187
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-jackymarket-924196754187.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            upload84-jackymarket.zip
+            .github/workflows/tmp-jackymarket-924196754187.yml
+            g6-12.1/924196754187/jackymarket
+          sparse-checkout-cone-mode: false
+      - name: Extract jackymarket
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f upload84-jackymarket.zip
+          rm -rf g6-12.1/924196754187/jackymarket
+          mkdir -p g6-12.1/924196754187/jackymarket
+          unzip -q upload84-jackymarket.zip -d g6-12.1/924196754187/jackymarket
+          count=$(find g6-12.1/924196754187/jackymarket -type f | wc -l)
+          echo "extracted=$count"
+          test "$count" -eq 76
+          rm upload84-jackymarket.zip
+          rm .github/workflows/tmp-jackymarket-924196754187.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- upload84-jackymarket.zip .github/workflows/tmp-jackymarket-924196754187.yml g6-12.1/924196754187/jackymarket
+          git status --short
+          git commit -m "Extract jackymarket images to g6-12.1/924196754187/jackymarket"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            echo "push attempt $i failed, retrying"
+            sleep 10
+          done
+          exit 1
