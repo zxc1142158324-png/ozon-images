@@ -51,7 +51,6 @@ jobs:
           git commit -m "Add Group 2 SKU 226 Komfort Life images (39 JPG)" || echo "nothing to commit"
           for i in 1 2 3; do
             git fetch origin main
-            git checkout -B main origin/main
             git pull --rebase || true
             if git push origin main; then
               echo "push succeeded on attempt $i"
