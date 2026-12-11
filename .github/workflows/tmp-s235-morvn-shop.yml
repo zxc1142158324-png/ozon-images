@@ -25,7 +25,7 @@ jobs:
           git fetch origin main && git checkout -B main origin/main
           git pull --rebase origin main
           mkdir -p g2-morvn-shop
-          curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "https://api.github.com/repos/zxc1142158324-png/ozon-images/releases/tags/tmp-s235-morvn-shop" -o /tmp/rel.json || true
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/zxc1142158324-png/ozon-images/releases/tags/tmp-s235-morvn-shop" -o /tmp/rel.json || true
           ASSET_URL=$(python3 -c "import json;d=json.load(open('/tmp/rel.json'));print([a['url'] for a in d.get('assets',[]) if a['name']=='s235-morvn-shop.zip'][0])")
           curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$ASSET_URL" -o /tmp/pkg.zip
           unzip -o /tmp/pkg.zip -d g2-morvn-shop
