@@ -38,4 +38,11 @@ jobs:
           git add -A -- g6-12.1/924196754187/mipo upload84-mipo.zip .github/workflows/tmp-extract-mipo.yml
           git status --short
           git commit -m "Extract mipo images: 76 files, remove zip and tmp workflow"
+          for attempt in 1 2 3 4 5; do
+            if git push; then exit 0; fi
+            echo "push rejected, rebasing attempt $attempt"
+            git fetch --deepen=200 origin main
+            git rebase origin/main
+            sleep 3
+          done
           git push
