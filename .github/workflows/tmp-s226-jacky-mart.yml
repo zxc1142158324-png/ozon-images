@@ -1,0 +1,44 @@
+name: tmp-s226-jacky-mart
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sparse checkout g2-jacky-mart
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-jacky-mart
+      - name: Configure git and sync to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git pull --rebase
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s226-jacky-mart --pattern 's226-jacky-mart.zip' --dir /tmp
+      - name: Unzip and verify 39 files
+        run: |
+          unzip -o /tmp/s226-jacky-mart.zip -d g2-jacky-mart/
+          COUNT=$(ls g2-jacky-mart/s226-jacky-mart-*.jpg | wc -l)
+          echo "s226-jacky-mart count: $COUNT"
+          test "$COUNT" -eq 39
+      - name: Commit and push with retries
+        run: |
+          git add g2-jacky-mart/s226-jacky-mart-*.jpg
+          git commit -m "Add Group 2 SKU 226 Jacky Mart images (39 JPG)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push origin main && break || sleep 10
+          done
