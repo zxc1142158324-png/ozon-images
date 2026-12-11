@@ -1,0 +1,42 @@
+name: tmp-upload88-jackymall
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/tmp-upload88-jackymall.yml"]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/workflows
+            g6-12.1/938373918529/jackymall
+      - name: Extract jackymall images
+        run: |
+          set -euo pipefail
+          ZIP="upload88-jackymall.zip"
+          TARGET="g6-12.1/938373918529/jackymall"
+          test -f "$ZIP"
+          mkdir -p "$TARGET"
+          unzip -l "$ZIP"
+          unzip -o "$ZIP" -d "$TARGET"
+          count=$(find "$TARGET" -type f | wc -l | tr -d ' ')
+          echo "Extracted file count: $count"
+          test "$count" -eq 54
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$TARGET"
+          git rm -f "$ZIP" ".github/workflows/tmp-upload88-jackymall.yml"
+          git commit -m "Extract jackymall 938373918529: 54 files, remove zip and tmp workflow"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; rebasing on latest main"
+            git pull --rebase origin main
+            sleep 5
+          done
+          git push origin HEAD:main
