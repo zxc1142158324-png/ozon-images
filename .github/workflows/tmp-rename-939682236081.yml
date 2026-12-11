@@ -7,6 +7,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            g6-12.1/939682236081
+            .github/workflows
       - name: Rename video and remove workflow
         run: |
           set -e
@@ -17,6 +22,7 @@ jobs:
           git config user.name "zxc1142158324-png"
           git config user.email "zxc1142158324-png@users.noreply.github.com"
           git add -A -- g6-12.1/939682236081 .github/workflows/tmp-rename-939682236081.yml
+          git status --short
           git commit -m "Rename ai_video.mp4 to video.mp4 in g6-12.1/939682236081"
           for i in 1 2 3 4 5; do
             if git push origin HEAD:main; then exit 0; fi
