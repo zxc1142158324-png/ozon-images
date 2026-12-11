@@ -1,0 +1,40 @@
+name: tmp-s235-morvn-shop
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s235-morvn-shop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop
+          sparse-checkout-cone-mode: false
+      - name: Unzip and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git pull --rebase origin main
+          mkdir -p g2-morvn-shop
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "https://api.github.com/repos/zxc1142158324-png/ozon-images/releases/tags/tmp-s235-morvn-shop" -o /tmp/rel.json || true
+          ASSET_URL=$(python3 -c "import json;d=json.load(open('/tmp/rel.json'));print([a['url'] for a in d.get('assets',[]) if a['name']=='s235-morvn-shop.zip'][0])")
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$ASSET_URL" -o /tmp/pkg.zip
+          unzip -o /tmp/pkg.zip -d g2-morvn-shop
+          COUNT=$(ls g2-morvn-shop/s235-morvn-shop-*.jpg | wc -l)
+          echo "count=$COUNT"
+          test "$COUNT" -eq 77
+          git add g2-morvn-shop
+          git commit -m "s235 morvn-shop images"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin main && break
+            sleep 10
+          done
