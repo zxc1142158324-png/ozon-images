@@ -1,0 +1,52 @@
+name: tmp-s226-novus
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (sparse, g2-novus only)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-novus
+      - name: Sync to main and download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout -B main origin/main
+          git pull --rebase
+          TAG="${{ github.event.release.tag_name }}"
+          if [ -z "$TAG" ]; then TAG="tmp-s226-novus"; fi
+          echo "Release tag: $TAG"
+          gh release download "$TAG" --pattern 's226-novus.zip' --dir /tmp
+          ls -l /tmp/s226-novus.zip
+      - name: Unzip and verify file count
+        run: |
+          set -euo pipefail
+          mkdir -p g2-novus
+          unzip -o /tmp/s226-novus.zip -d g2-novus/
+          COUNT=$(ls g2-novus/s226-novus-*.jpg | wc -l)
+          echo "s226-novus JPG count: $COUNT"
+          test "$COUNT" -eq 39
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-novus/
+          git status --short
+          git commit -m "Add Group 2 SKU 226 Novus images (39 JPG)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push origin main && break || sleep 10
+          done
