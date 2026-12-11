@@ -1,0 +1,49 @@
+name: tmp-s254
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop
+            g2-komfort-life
+            g2-cheaper-cheaper
+            g2-jacky-mart
+            g2-novus
+            g2-the-morvn
+      - name: Unzip s254 images
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          git pull --rebase
+          API="https://api.github.com/repos/zxc1142158324-png/ozon-images/releases/tags/tmp-s254"
+          for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+            ASSET_ID=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API" | python3 -c "import sys,json;print([a['id'] for a in json.load(sys.stdin)['assets'] if a['name']=='s254-$slug.zip'][0])")
+            curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "https://api.github.com/repos/zxc1142158324-png/ozon-images/releases/assets/$ASSET_ID" -o "s254-$slug.zip"
+            mkdir -p "g2-$slug"
+            unzip -o -q "s254-$slug.zip" -d "g2-$slug"
+            rm "s254-$slug.zip"
+            count=$(ls "g2-$slug"/s254-$slug-*.jpg | wc -l)
+            echo "$slug s254 images: $count"
+            test "$count" -eq 35
+          done
+          git add g2-morvn-shop g2-komfort-life g2-cheaper-cheaper g2-jacky-mart g2-novus g2-the-morvn
+          git commit -m "s254 images all shops"
+          for i in 1 2 3; do
+            git pull --rebase
+            if git push origin main; then break; fi
+            sleep 10
+          done
