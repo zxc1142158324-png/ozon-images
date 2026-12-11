@@ -1,0 +1,26 @@
+name: tmp-rename-939682236081
+'on': workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename video and remove workflow
+        run: |
+          set -e
+          ls -l g6-12.1/939682236081
+          mv -f g6-12.1/939682236081/ai_video.mp4 g6-12.1/939682236081/video.mp4
+          rm .github/workflows/tmp-rename-939682236081.yml
+          ls -l g6-12.1/939682236081/video.mp4
+          git config user.name "zxc1142158324-png"
+          git config user.email "zxc1142158324-png@users.noreply.github.com"
+          git add -A -- g6-12.1/939682236081 .github/workflows/tmp-rename-939682236081.yml
+          git commit -m "Rename ai_video.mp4 to video.mp4 in g6-12.1/939682236081"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+            sleep 3
+          done
+          git push origin HEAD:main
