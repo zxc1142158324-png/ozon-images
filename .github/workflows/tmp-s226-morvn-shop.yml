@@ -15,6 +15,7 @@ jobs:
       - name: Checkout g2-morvn-shop only
         uses: actions/checkout@v4
         with:
+          ref: main
           sparse-checkout: |
             g2-morvn-shop
           fetch-depth: 0
@@ -26,6 +27,8 @@ jobs:
           ls -l /tmp/s226-morvn-shop.zip
       - name: Pull latest before unzip
         run: |
+          git fetch origin main
+          git checkout -B main origin/main
           git pull --rebase
       - name: Unzip into g2-morvn-shop
         run: |
