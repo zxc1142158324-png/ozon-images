@@ -1,0 +1,41 @@
+name: tmp-extract-mipo
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g6-12.1/924196754187/mipo
+            .github/workflows
+          sparse-checkout-cone-mode: true
+      - name: Extract zip into mipo
+        run: |
+          set -euxo pipefail
+          ls -lh upload84-mipo.zip
+          unzip -l upload84-mipo.zip
+          rm -rf /tmp/mipo-extract
+          mkdir -p /tmp/mipo-extract g6-12.1/924196754187/mipo
+          unzip -o upload84-mipo.zip -d /tmp/mipo-extract
+          find /tmp/mipo-extract -type f ! -path '*/__MACOSX/*' ! -name '.DS_Store' -exec cp -f {} g6-12.1/924196754187/mipo/ \;
+          rm -f g6-12.1/924196754187/mipo/cover_SW1-1.mp4
+          rm -f upload84-mipo.zip .github/workflows/tmp-extract-mipo.yml
+          ls -1 g6-12.1/924196754187/mipo | sort
+          COUNT=$(find g6-12.1/924196754187/mipo -maxdepth 1 -type f | wc -l)
+          echo "FILE_COUNT=$COUNT"
+          test "$COUNT" -eq 76
+          test -f g6-12.1/924196754187/mipo/DE_01.jpg
+          test -f g6-12.1/924196754187/mipo/shared_scene.jpg
+          test -f g6-12.1/924196754187/mipo/cover_DE.mp4
+      - name: Commit and push
+        run: |
+          set -euxo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- g6-12.1/924196754187/mipo upload84-mipo.zip .github/workflows/tmp-extract-mipo.yml
+          git status --short
+          git commit -m "Extract mipo images: 76 files, remove zip and tmp workflow"
+          git push
