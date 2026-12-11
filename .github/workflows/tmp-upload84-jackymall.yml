@@ -1,0 +1,47 @@
+name: tmp-upload84-jackymall
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            .github/workflows
+            g6-12.1/924196754187/jackymall
+      - name: Extract jackymall
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f upload84-jackymall.zip
+          rm -rf /tmp/staging
+          mkdir -p /tmp/staging
+          unzip -q upload84-jackymall.zip -d /tmp/staging
+          rm -rf /tmp/staging/__MACOSX
+          find /tmp/staging -name .DS_Store -delete
+          src=/tmp/staging
+          shopt -s dotglob nullglob
+          entries=(/tmp/staging/*)
+          if [ "${#entries[@]}" -eq 1 ] && [ -d "${entries[0]}" ]; then src="${entries[0]}"; fi
+          count=$(find "$src" -type f | wc -l | tr -d ' ')
+          echo "File count in zip: $count"
+          test "$count" -eq 76
+          target="g6-12.1/924196754187/jackymall"
+          rm -rf "$target"
+          mkdir -p "$target"
+          cp -a "$src"/. "$target"/
+          final=$(find "$target" -type f | wc -l | tr -d ' ')
+          echo "Final file count: $final"
+          test "$final" -eq 76
+          find "$target" -type f | sort
+          rm -f upload84-jackymall.zip .github/workflows/tmp-upload84-jackymall.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- "$target" upload84-jackymall.zip .github/workflows/tmp-upload84-jackymall.yml
+          git status --short
+          git commit -m "Extract jackymall images to g6-12.1/924196754187/jackymall"
+          git push origin HEAD:main
