@@ -23,25 +23,25 @@ jobs:
           set -euo pipefail
           zip=upload88-jackyshop.zip
           dest=g6-12.1/938373918529/jackyshop
-          ls -lh "$zip"
-          unzip -l "$zip" | tail -5
-          rm -rf /tmp/extract "$dest"
-          mkdir -p /tmp/extract "$dest"
-          unzip -q "$zip" -d /tmp/extract
-          find /tmp/extract -type f ! -path '*/__MACOSX/*' ! -name '.DS_Store' ! -name '._*' -exec cp -n -t "$dest" {} +
-          count=$(find "$dest" -maxdepth 1 -type f | wc -l)
-          echo "count=$count"
-          ls -1 "$dest" | sort
-          test "$count" -eq 54
-          rm "$zip" .github/workflows/tmp-extract-jackyshop-938373918529.yml
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -A "$dest" "$zip" .github/workflows/tmp-extract-jackyshop-938373918529.yml
-          git status --short
-          git commit -m "Upload 54 jackyshop images for 938373918529"
           for i in 1 2 3 4 5; do
             git fetch --depth=1 origin main
-            git rebase origin/main
+            git reset --hard origin/main
+            ls -lh "$zip"
+            unzip -l "$zip" | tail -5
+            rm -rf /tmp/extract "$dest"
+            mkdir -p /tmp/extract "$dest"
+            unzip -q "$zip" -d /tmp/extract
+            find /tmp/extract -type f ! -path '*/__MACOSX/*' ! -name '.DS_Store' ! -name '._*' -exec cp -n -t "$dest" {} +
+            count=$(find "$dest" -maxdepth 1 -type f | wc -l)
+            echo "count=$count"
+            ls -1 "$dest" | sort
+            test "$count" -eq 54
+            rm "$zip"
+            git add -A "$dest" "$zip"
+            git status --short
+            git commit -m "Upload 54 jackyshop images for 938373918529"
             if git push origin HEAD:main; then exit 0; fi
             sleep 5
           done
