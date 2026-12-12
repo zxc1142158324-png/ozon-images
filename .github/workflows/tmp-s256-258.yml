@@ -1,0 +1,66 @@
+name: tmp-s256-258
+'on':
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-morvn-shop
+            g2-komfort-life
+            g2-cheaper-cheaper
+            g2-jacky-mart
+            g2-novus
+            g2-the-morvn
+      - name: Download release assets and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          git pull --rebase origin main
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/zxc1142158324-png/ozon-images/releases/tags/tmp-s256-258" -o /tmp/release.json
+          for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+            for sku in s256 s258; do
+              name="$sku-$slug.zip"
+              id=$(python3 -c 'import json,sys; d=json.load(open("/tmp/release.json")); print(next(a["id"] for a in d["assets"] if a["name"]==sys.argv[1]))' "$name")
+              echo "$name asset id=$id"
+              curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "https://api.github.com/repos/zxc1142158324-png/ozon-images/releases/assets/$id" -o "/tmp/$name"
+              mkdir -p "g2-$slug"
+              unzip -o -q "/tmp/$name" -d "g2-$slug"
+            done
+            c256=$(find "g2-$slug" -maxdepth 1 -name "s256-$slug-*.jpg" | wc -l)
+            c256=$(echo "$c256")
+            c258=$(find "g2-$slug" -maxdepth 1 -name "s258-$slug-*.jpg" | wc -l)
+            c258=$(echo "$c258")
+            echo "$slug s256=$c256 s258=$c258"
+            test "$c256" -eq 14
+            test "$c258" -eq 7
+          done
+          git add g2-morvn-shop g2-komfort-life g2-cheaper-cheaper g2-jacky-mart g2-novus g2-the-morvn
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "s256 s258 images all shops"
+          for i in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "Pushed on attempt $i"
+              exit 0
+            fi
+            echo "Push attempt $i failed, retrying"
+            sleep 5
+          done
+          exit 1
