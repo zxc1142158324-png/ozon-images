@@ -1,0 +1,39 @@
+name: g6-unzip
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+      asset:
+        required: true
+      dir:
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ${{ inputs.dir }}
+          fetch-depth: 0
+      - name: Download and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ inputs.tag }}" --pattern "${{ inputs.asset }}" --dir /tmp
+          ls -l /tmp/${{ inputs.asset }}
+          unzip -o /tmp/${{ inputs.asset }} -d .
+          find "${{ inputs.dir }}" -type f | wc -l
+      - name: Commit and push
+        run: |
+          git config user.name "g6-bot"
+          git config user.email "g6-bot@users.noreply.github.com"
+          git add "${{ inputs.dir }}"
+          git commit -m "Add ${{ inputs.dir }} images" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break || sleep 15; done
