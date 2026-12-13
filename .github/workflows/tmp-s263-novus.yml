@@ -1,0 +1,42 @@
+name: tmp-s263-novus
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-novus/
+      - name: Download, unzip and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          gh release download tmp-s263-novus --pattern "s263-novus.zip" --repo "$GITHUB_REPOSITORY"
+          mkdir -p g2-novus
+          unzip -o s263-novus.zip -d g2-novus/
+          count=$(ls g2-novus/s263-novus-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 203
+          rm -f s263-novus.zip
+          git add g2-novus/
+          git commit -m "Add s263 novus images (203)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
