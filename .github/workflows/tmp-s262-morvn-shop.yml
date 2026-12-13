@@ -1,0 +1,41 @@
+name: tmp-s262-morvn-shop
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop/
+      - name: Download and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          gh release download tmp-s262-morvn-shop --pattern "s262-morvn-shop.zip" --clobber
+          mkdir -p g2-morvn-shop
+          unzip -o s262-morvn-shop.zip -d g2-morvn-shop/
+          count=$(ls g2-morvn-shop/s262-morvn-shop-*.jpg | wc -l)
+          count=$(echo $count)
+          echo "count=$count"
+          test "$count" -eq 266
+          rm -f s262-morvn-shop.zip
+          git add g2-morvn-shop/
+          git commit -m "Add s262 morvn-shop images (266)" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then exit 0; fi
+            echo "push attempt $i failed"
+            sleep 10
+          done
+          exit 1
