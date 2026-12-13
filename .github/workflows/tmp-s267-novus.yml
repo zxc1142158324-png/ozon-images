@@ -1,0 +1,42 @@
+name: tmp-s267-novus
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-novus/
+      - name: Download unzip and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git fetch origin main
+          git checkout -B main origin/main
+          gh release download tmp-s267-novus --pattern "s267-novus.zip" --clobber
+          mkdir -p g2-novus
+          unzip -o s267-novus.zip -d g2-novus/
+          rm -f s267-novus.zip
+          find g2-novus -mindepth 2 -name "s267-novus-*.jpg" -exec mv -f {} g2-novus/ \;
+          count=$(ls g2-novus/s267-novus-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 301
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-novus/s267-novus-*.jpg
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Add s267 novus images (301 JPG)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
