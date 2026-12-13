@@ -1,0 +1,42 @@
+name: tmp-s267-the-morvn
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-the-morvn/
+      - name: Download unzip and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git fetch origin main
+          git checkout -B main origin/main
+          gh release download tmp-s267-the-morvn --pattern "s267-the-morvn.zip" --clobber
+          mkdir -p g2-the-morvn
+          unzip -o s267-the-morvn.zip -d g2-the-morvn/
+          rm -f s267-the-morvn.zip
+          find g2-the-morvn -mindepth 2 -name "s267-the-morvn-*.jpg" -exec mv -f {} g2-the-morvn/ \;
+          count=$(ls g2-the-morvn/s267-the-morvn-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 301
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn/s267-the-morvn-*.jpg
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Add s267 the-morvn images (301 JPG)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
