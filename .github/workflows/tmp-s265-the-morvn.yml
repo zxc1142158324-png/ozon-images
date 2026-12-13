@@ -1,0 +1,42 @@
+name: tmp-s265-the-morvn
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-the-morvn
+          sparse-checkout-cone-mode: true
+      - name: Download, unzip, commit and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          gh release download tmp-s265-the-morvn --pattern "s265-the-morvn.zip" --dir "$RUNNER_TEMP"
+          mkdir -p g2-the-morvn
+          unzip -o "$RUNNER_TEMP/s265-the-morvn.zip" -d g2-the-morvn/
+          count=$(ls g2-the-morvn/s265-the-morvn-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 238
+          git add g2-the-morvn/
+          git commit -m "Add s265 the-morvn images (238 JPG)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
