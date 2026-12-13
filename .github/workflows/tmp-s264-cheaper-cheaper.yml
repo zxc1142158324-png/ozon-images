@@ -1,0 +1,46 @@
+name: tmp-s264-cheaper-cheaper
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s264-cheaper-cheaper'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-cheaper-cheaper/
+      - name: Re-upload s264 cheaper-cheaper fixed images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout -B main origin/main
+          gh release download tmp-s264-cheaper-cheaper --repo "$GITHUB_REPOSITORY" --pattern 's264-cheaper-cheaper.zip' --dir /tmp/s264-cheaper-cheaper
+          zip_count=$(unzip -Z1 /tmp/s264-cheaper-cheaper/s264-cheaper-cheaper.zip | grep -Ec '^s264-cheaper-cheaper-v[0-9]{2}-[0-9]{2}\.jpg$' || true)
+          echo "zip_count=$zip_count"
+          test "$zip_count" -eq 98
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/s264-cheaper-cheaper/s264-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          count=$(ls g2-cheaper-cheaper/s264-cheaper-cheaper-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 98
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper/s264-cheaper-cheaper-*.jpg
+          git status --short
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Re-upload s264 cheaper-cheaper fixed images (98 JPG)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            echo "push attempt $i failed; retrying"
+            sleep 5
+          done
+          exit 1
