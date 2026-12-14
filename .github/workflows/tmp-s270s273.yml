@@ -1,0 +1,68 @@
+name: tmp-s270s273
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop
+            g2-komfort-life
+            g2-cheaper-cheaper
+            g2-jacky-mart
+            g2-novus
+            g2-the-morvn
+      - name: Download, unzip, verify, commit, push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout -B main origin/main
+          git pull --rebase origin main
+          mkdir -p /tmp/zips
+          gh release download tmp-s270s273 --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir /tmp/zips
+          ls -1 /tmp/zips
+          test "$(find /tmp/zips -maxdepth 1 -name '*.zip' | wc -l)" -eq 24
+          for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+            mkdir -p "g2-$slug"
+            for n in 270 271 272 273; do
+              unzip -o -j "/tmp/zips/s${n}-${slug}.zip" -d "g2-$slug" >/dev/null
+            done
+          done
+          check() {
+            n="$1"; slug="$2"; expected="$3"
+            count=$(find "g2-$slug" -maxdepth 1 -type f -name "s${n}-${slug}-v*.jpg" | wc -l)
+            count=$(echo "$count" | tr -d ' ')
+            echo "s${n}-${slug}: $count (expected $expected)"
+            test "$count" -eq "$expected"
+          }
+          for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+            check 270 "$slug" 35
+            check 271 "$slug" 175
+            check 272 "$slug" 56
+            check 273 "$slug" 84
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop g2-komfort-life g2-cheaper-cheaper g2-jacky-mart g2-novus g2-the-morvn
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add s270-s273 images to g2 directories"
+          for attempt in 1 2 3 4 5; do
+            echo "Push attempt $attempt"
+            if git pull --rebase origin main && git push origin main; then
+              echo "Push succeeded on attempt $attempt"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Push failed after retries"
+          exit 1
