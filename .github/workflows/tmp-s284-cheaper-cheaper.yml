@@ -1,0 +1,42 @@
+name: tmp-s284-cheaper-cheaper
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-cheaper-cheaper
+          sparse-checkout-cone-mode: false
+      - name: Download unzip commit push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          git pull --rebase origin main
+          mkdir -p g2-cheaper-cheaper
+          gh release download tmp-s284-cheaper-cheaper --repo zxc1142158324-png/ozon-images --pattern "s284-cheaper-cheaper.zip" --dir /tmp/dl --clobber
+          unzip -o -j /tmp/dl/s284-cheaper-cheaper.zip -d g2-cheaper-cheaper
+          count=$(ls g2-cheaper-cheaper/s284-cheaper-cheaper-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 420
+          git add g2-cheaper-cheaper
+          git commit -m "Add s284-cheaper-cheaper images (420)" || echo "nothing to commit"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then echo "pushed"; exit 0; fi
+            echo "push attempt $i failed, retrying"
+            sleep 5
+          done
+          echo "push failed after retries"
+          exit 1
