@@ -1,0 +1,97 @@
+name: tmp-s214s211pdf2-cheaper-cheaper
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main sparse
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-cheaper-cheaper/
+          fetch-depth: 0
+
+      - name: Sync clean main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git pull --rebase
+          git status --porcelain
+
+      - name: Download and verify zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cheaper-dl
+          gh release download tmp-s214s211pdf2-cheaper-cheaper --pattern "s214s211-hero-pdf2-cheaper-cheaper.zip" --dir /tmp/cheaper-dl
+          ZIP=/tmp/cheaper-dl/s214s211-hero-pdf2-cheaper-cheaper.zip
+          ls -l "$ZIP"
+          test "$(stat -c%s "$ZIP")" = "22149604"
+          echo "b7118aa8a76eeabe3fac0669a990a64c  $ZIP" | md5sum -c -
+
+      - name: Unzip and verify images
+        run: |
+          set -euo pipefail
+          ZIP=/tmp/cheaper-dl/s214s211-hero-pdf2-cheaper-cheaper.zip
+          mkdir -p g2-cheaper-cheaper
+          unzip -Z1 "$ZIP" > /tmp/zip-list.txt
+          cat /tmp/zip-list.txt
+          unzip -j -o "$ZIP" -d g2-cheaper-cheaper
+          count=$(printf '%s\n' g2-cheaper-cheaper/s2*-cheaper-cheaper-hero-pdf2-*.jpg | wc -l)
+          count=$(echo "$count" | tr -d ' ')
+          echo "count=$count"
+          test "$count" = "84"
+          checked=0
+          while IFS= read -r entry; do
+            case "$entry" in
+              */) continue ;;
+            esac
+            base=$(basename "$entry")
+            info=$(file "g2-cheaper-cheaper/$base")
+            dim=$(printf '%s' "$info" | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
+            echo "$base $dim"
+            if [ "$dim" != "1200x1600" ]; then
+              echo "Bad dimension $base $dim $info"
+              exit 1
+            fi
+            checked=$((checked + 1))
+          done < /tmp/zip-list.txt
+          echo "checked=$checked"
+          test "$checked" = "84"
+
+      - name: Commit and push with retry
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper/s2*-cheaper-cheaper-hero-pdf2-*.jpg
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add cheaper-cheaper hero pdf2 images (84)"
+          for attempt in 1 2 3 4 5; do
+            echo "Push attempt $attempt"
+            git pull --rebase
+            if git push origin main; then
+              echo "Pushed successfully"
+              git rev-parse HEAD
+              exit 0
+            fi
+            echo "Push failed attempt $attempt waiting 10s"
+            sleep 10
+          done
+          echo "Push failed after retries"
+          exit 1
