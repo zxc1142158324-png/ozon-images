@@ -1,0 +1,46 @@
+name: tmp-s284-morvn-shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-morvn-shop
+      - name: Sync to latest main
+        run: |
+          git fetch origin main && git checkout -B main origin/main
+          git pull --rebase origin main
+      - name: Download and unzip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s284-morvn-shop --pattern 's284-morvn-shop.zip' --dir /tmp/dl --clobber
+          mkdir -p g2-morvn-shop
+          unzip -o -j /tmp/dl/s284-morvn-shop.zip -d g2-morvn-shop
+      - name: Verify count
+        run: |
+          count=$(ls g2-morvn-shop/s284-morvn-shop-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 420
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s284-morvn-shop images (420 files) to g2-morvn-shop"
+          for i in 1 2 3 4 5; do
+            echo "Push attempt $i"
+            git pull --rebase origin main
+            if git push origin main; then echo "Pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "Push failed after retries"
+          exit 1
