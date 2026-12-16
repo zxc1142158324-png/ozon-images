@@ -1,0 +1,90 @@
+name: tmp-s214s211pdf2-novus
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main sparse g2-novus
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-novus/
+      - name: Sync main before unzip
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git branch --set-upstream-to=origin/main main
+          git pull --rebase
+          git status --porcelain
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/novus-asset
+          gh release download tmp-s214s211pdf2-novus --repo "$GITHUB_REPOSITORY" --pattern "s214s211-hero-pdf2-novus.zip" --dir /tmp/novus-asset
+          ls -l /tmp/novus-asset
+      - name: Verify ZIP size and MD5
+        run: |
+          set -euo pipefail
+          zip=/tmp/novus-asset/s214s211-hero-pdf2-novus.zip
+          test -f "$zip"
+          size=$(stat -c%s "$zip")
+          echo "ZIP size $size"
+          test "$size" = "21889762"
+          echo "f46e64bb74640d9b4e33f55671f26eff  $zip" | md5sum -c -
+      - name: Unzip flat and verify images
+        run: |
+          set -euo pipefail
+          zip=/tmp/novus-asset/s214s211-hero-pdf2-novus.zip
+          mkdir -p g2-novus
+          unzip -o -j "$zip" -d g2-novus
+          count=$(find g2-novus -maxdepth 1 -type f -name 's2*-novus-hero-pdf2-*.jpg' | wc -l)
+          count=$(printf '%s' "$count" | tr -d ' ')
+          echo "Matching image count $count"
+          test "$count" = "84"
+          checked=0
+          while IFS= read -r entry; do
+            case "$entry" in
+              */) continue ;;
+            esac
+            base=$(basename "$entry")
+            test -f "g2-novus/$base"
+            info=$(file "g2-novus/$base")
+            dim=$(printf '%s' "$info" | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
+            echo "$base $dim"
+            test "$dim" = "1200x1600"
+            checked=$((checked + 1))
+          done < <(zipinfo -1 "$zip")
+          echo "Dimension checked count $checked"
+          test "$checked" = "84"
+      - name: Commit and push with retry
+        run: |
+          set -euo pipefail
+          git add -- g2-novus/s2*-novus-hero-pdf2-*.jpg
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add Novus v2 hero images s214 s211 pdf2"
+          success=0
+          for attempt in 1 2 3 4 5; do
+            echo "Push attempt $attempt"
+            git pull --rebase
+            if git push origin main; then
+              success=1
+              break
+            fi
+            echo "Push failed waiting 10 seconds"
+            sleep 10
+          done
+          test "$success" = "1"
+          git rev-parse HEAD
