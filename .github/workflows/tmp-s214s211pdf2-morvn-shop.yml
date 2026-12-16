@@ -1,0 +1,60 @@
+name: tmp-s214s211pdf2-morvn-shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main sparse
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop/
+      - name: Sync main while clean
+        run: |
+          git fetch origin main && git checkout -B main origin/main
+          git pull --rebase
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download tmp-s214s211pdf2-morvn-shop --pattern 's214s211-hero-pdf2-morvn-shop.zip' --dir .
+          ls -l s214s211-hero-pdf2-morvn-shop.zip
+          test "$(stat -c%s s214s211-hero-pdf2-morvn-shop.zip)" = "22112506"
+          test "$(md5sum s214s211-hero-pdf2-morvn-shop.zip | cut -d' ' -f1)" = "98541f0f360999b75811b61aab260a21"
+          mkdir -p g2-morvn-shop
+          unzip -o -j s214s211-hero-pdf2-morvn-shop.zip -d g2-morvn-shop/
+          rm -f s214s211-hero-pdf2-morvn-shop.zip
+      - name: Verify count and dimensions
+        run: |
+          count=$(ls g2-morvn-shop/s2*-morvn-shop-hero-pdf2-*.jpg | wc -l)
+          count=$(echo "$count" | tr -d ' ')
+          echo "Verified file count $count"
+          test "$count" -eq 84
+          for f in g2-morvn-shop/s2*-morvn-shop-hero-pdf2-*.jpg; do
+            dims=$(file "$f" | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
+            if [ "$dims" != "1200x1600" ]; then echo "Bad dimensions $f $dims"; exit 1; fi
+          done
+          echo "All 84 files are 1200x1600"
+      - name: Commit and push with retry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- g2-morvn-shop/s2*-morvn-shop-hero-pdf2-*.jpg
+          git status --short
+          git commit -m "Add Morvn Shop v2 hero pack pdf2 images"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase
+            if git push origin main; then
+              echo "Push succeeded on attempt $attempt"
+              git rev-parse HEAD
+              exit 0
+            fi
+            echo "Push failed on attempt $attempt waiting 10s"
+            sleep 10
+          done
+          echo "Push failed after retries"
+          exit 1
