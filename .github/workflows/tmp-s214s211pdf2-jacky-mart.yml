@@ -1,0 +1,89 @@
+name: tmp-s214s211pdf2-jacky-mart
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main sparse
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-jacky-mart/
+      - name: Sync main while clean
+        run: |
+          set -euo pipefail
+          git fetch origin main && git checkout -B main origin/main
+          git pull --rebase origin main
+          git status --short
+      - name: Download and verify release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/jacky-mart-release
+          gh release download tmp-s214s211pdf2-jacky-mart --pattern 's214s211-hero-pdf2-jacky-mart.zip' --dir /tmp/jacky-mart-release
+          ls -l /tmp/jacky-mart-release/s214s211-hero-pdf2-jacky-mart.zip
+          size=$(stat -c%s /tmp/jacky-mart-release/s214s211-hero-pdf2-jacky-mart.zip)
+          echo "ZIP size $size"
+          test "$size" = "22256576"
+          echo "38b9ce333c893438d89135c7050cf9be  /tmp/jacky-mart-release/s214s211-hero-pdf2-jacky-mart.zip" | md5sum -c -
+      - name: Unzip and verify images
+        run: |
+          set -euo pipefail
+          mkdir -p g2-jacky-mart
+          unzip -Z1 /tmp/jacky-mart-release/s214s211-hero-pdf2-jacky-mart.zip > /tmp/jacky-mart-list.txt
+          cat /tmp/jacky-mart-list.txt
+          zip_count=$(grep -c . /tmp/jacky-mart-list.txt)
+          echo "ZIP entry count $zip_count"
+          test "$zip_count" = "84"
+          unzip -j -o /tmp/jacky-mart-release/s214s211-hero-pdf2-jacky-mart.zip -d g2-jacky-mart
+          count=$(ls g2-jacky-mart/s2*-jacky-mart-hero-pdf2-*.jpg | wc -l)
+          count=$(echo "$count" | tr -d ' ')
+          echo "Matching JPG count $count"
+          test "$count" = "84"
+          bad=0
+          while IFS= read -r entry; do
+            [ -n "$entry" ] || continue
+            base=$(basename "$entry")
+            info=$(file "g2-jacky-mart/$base")
+            dim=$(printf '%s' "$info" | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
+            echo "$base $dim"
+            if [ "$dim" != "1200x1600" ]; then
+              echo "Bad dimensions $info"
+              bad=1
+            fi
+          done < /tmp/jacky-mart-list.txt
+          test "$bad" = "0"
+      - name: Commit and push images
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- g2-jacky-mart/s2*-jacky-mart-hero-pdf2-*.jpg
+          git status --short
+          if git diff --cached --quiet; then
+            echo 'No changes to commit'
+            exit 0
+          fi
+          git commit -m 'Add Jacky Mart v2 hero images s214 s211 pdf2'
+          pushed=0
+          for attempt in $(seq 1 10); do
+            echo "Push attempt $attempt"
+            git pull --rebase origin main
+            if git push origin HEAD:main; then
+              pushed=1
+              break
+            fi
+            echo 'Push failed waiting 10 seconds'
+            sleep 10
+          done
+          test "$pushed" = "1"
+          git log -1 --oneline
