@@ -1,0 +1,74 @@
+name: tmp-s214s211-morvn-shop
+'on':
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main sparse
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-morvn-shop
+          sparse-checkout-cone-mode: true
+      - name: Reset to latest main before unzip
+        run: |
+          git fetch origin main && git checkout -B main origin/main
+          git pull --rebase origin main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p /tmp/morvn-shop
+          gh release download tmp-s214s211-morvn-shop --pattern 's214s211-hero-pdf-morvn-shop.zip' --dir /tmp/morvn-shop
+          ls -l /tmp/morvn-shop
+          echo '5fccc3e2318d57e907a24e97cf09cdd9  /tmp/morvn-shop/s214s211-hero-pdf-morvn-shop.zip' | md5sum -c -
+      - name: Unzip and verify
+        run: |
+          set -euo pipefail
+          mkdir -p g2-morvn-shop
+          unzip -Z1 /tmp/morvn-shop/s214s211-hero-pdf-morvn-shop.zip > /tmp/morvn-shop/entries.txt
+          cat /tmp/morvn-shop/entries.txt
+          grep '\.jpg$' /tmp/morvn-shop/entries.txt > /tmp/morvn-shop/jpgs.txt
+          zipcount=$(wc -l < /tmp/morvn-shop/jpgs.txt)
+          echo "zip jpg count $zipcount"
+          test "$zipcount" -eq 84
+          unzip -o -j /tmp/morvn-shop/s214s211-hero-pdf-morvn-shop.zip -d g2-morvn-shop
+          count=$(find g2-morvn-shop -maxdepth 1 -type f -name 's2*-morvn-shop-hero-pdf-*.jpg' | wc -l)
+          echo "matching count $count"
+          test "$count" -eq 84
+          while IFS= read -r entry; do
+            base=$(basename "$entry")
+            info=$(file "g2-morvn-shop/$base")
+            echo "$info"
+            echo "$info" | grep -Eq '1200 ?x ?1600'
+          done < /tmp/morvn-shop/jpgs.txt
+          echo 'all dimensions verified 1200x1600'
+      - name: Commit and push with retry
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- g2-morvn-shop/s2*-morvn-shop-hero-pdf-*.jpg
+          git status --short
+          if git diff --cached --quiet; then
+            echo 'no changes to commit'
+            exit 0
+          fi
+          git commit -m 'Add Morvn Shop hero pdf images s214 s211'
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "pushed on attempt $attempt"
+              git rev-parse HEAD
+              exit 0
+            fi
+            echo "push failed attempt $attempt waiting 10s"
+            sleep 10
+          done
+          exit 1
