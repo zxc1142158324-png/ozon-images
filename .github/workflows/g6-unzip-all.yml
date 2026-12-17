@@ -42,12 +42,12 @@ jobs:
             if [ -d "/tmp/unz/$dir" ]; then cp -a "/tmp/unz/$dir/." "$dir/"; else cp -a /tmp/unz/. "$dir/"; fi
             n=$((n+1))
             if [ $((n % 40)) -eq 0 ]; then
-              git add -A
+              git add -A --sparse
               git -c user.name=g6-bot -c user.email=g6@local commit -m "unzip-all $TAG batch $n" || true
               git push || (git pull --rebase && git push)
             fi
           done
-          git add -A
+          git add -A --sparse
           git -c user.name=g6-bot -c user.email=g6@local commit -m "unzip-all $TAG final $n packs" || echo "nothing to commit"
           git push || (git pull --rebase && git push)
           echo "DONE packs=$n"
