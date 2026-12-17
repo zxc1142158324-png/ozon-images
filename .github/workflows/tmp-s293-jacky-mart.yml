@@ -1,0 +1,42 @@
+name: tmp-s293-jacky-mart
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-jacky-mart/
+          sparse-checkout-cone-mode: false
+      - name: Import s293 jacky-mart
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          git pull --rebase origin main
+          mkdir -p g2-jacky-mart
+          gh release download tmp-s293-jacky-mart --repo zxc1142158324-png/ozon-images --pattern 's293-jacky-mart.zip' --dir /tmp/dl
+          unzip -o /tmp/dl/s293-jacky-mart.zip -d g2-jacky-mart/
+          count=$(find g2-jacky-mart -maxdepth 1 -name 's293-*.jpg' | wc -l)
+          echo "s293 count=$count"
+          if [ "$count" -ne 52 ]; then echo "Expected 52, got $count"; exit 1; fi
+          git add g2-jacky-mart
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add s293 jacky-mart images (52)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then echo "pushed"; exit 0; fi
+            echo "push retry $i"
+            sleep 5
+          done
+          echo "push failed"
+          exit 1
