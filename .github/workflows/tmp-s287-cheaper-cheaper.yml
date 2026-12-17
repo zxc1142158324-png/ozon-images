@@ -1,0 +1,51 @@
+name: tmp-s287-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-cheaper-cheaper/
+          sparse-checkout-cone-mode: false
+      - name: Download, unzip, verify and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          git pull --rebase origin main
+          gh release download tmp-s287-cheaper-cheaper --pattern 's287-cheaper-cheaper.zip' --dir /tmp/s287-dl
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/s287-dl/s287-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          count=$(ls g2-cheaper-cheaper/s287-*.jpg 2>/dev/null | wc -l)
+          count=$(echo "$count" | tr -d ' ')
+          echo "s287 count=$count"
+          if [ "$count" -ne 63 ]; then
+            echo "::error::Expected 63 s287-*.jpg files, got $count"
+            exit 1
+          fi
+          git add g2-cheaper-cheaper/
+          git commit -m "Add s287 cheaper-cheaper images (63)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "push succeeded on attempt $i"
+              exit 0
+            fi
+            echo "push attempt $i failed, retrying"
+            sleep 5
+          done
+          echo "::error::push failed after retries"
+          exit 1
