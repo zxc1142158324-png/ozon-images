@@ -1,0 +1,188 @@
+{
+ "serial": 26,
+ "sku": "BEAD-OSM",
+ "batch": "10-13",
+ "items": [
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_10.jpg",
+   "source_image": "src/skuimg05.jpg (payload pos.10 shared_skuimg05, rose)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-0fb87323-41df-4a5d-8b75-f2713efcb3e3.webp",
+   "title": [
+    "РОЗА",
+    "РОМАНТИКА"
+   ],
+   "subtitle": "Ароматические шарики • 260 г",
+   "bullets": [
+    "Сладкий аромат розы",
+    "Нежный цветочный шлейф",
+    "Для гостиной",
+    "Для гардеробной",
+    "Аромат около 60 дней"
+   ],
+   "master_md5": "ad5c350b6efcad0da071aee149dd5d19",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "5c857ae114ccb332de0cdcdffade8f4e"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "ad0685a7d1aba85cd40b1ee7330b1718"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "4106d005713a71da23d19857d8fd65bf"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "f289774e91f198257b39992dc39b4f1c"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "2976bd7a7f854b9a0ecc9b7a9316f7e2"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(对应源图skuimg05玫瑰客厅/skuimg06海洋车内/skuimg07柠檬浴室/detail01全屋)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+5-6源页卖点,单瓶颜色/花瓣盖与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_11.jpg",
+   "source_image": "src/skuimg06.jpg (payload pos.11 shared_skuimg06, ocean)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-11a1b263-bf80-456c-b516-a27fcd6c1add.webp",
+   "title": [
+    "ОКЕАН",
+    "СВЕЖЕСТЬ В АВТО"
+   ],
+   "subtitle": "Гелевые шарики • 260 г",
+   "bullets": [
+    "Свежий морской аромат",
+    "Приятный и чистый",
+    "Для салона автомобиля",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней"
+   ],
+   "master_md5": "de1da4a40738504a929084b6d05b8f98",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "9628408b80a88b8c8477a35be988cd7f"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "8cf9869eb03ed546895e54077622a2a8"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "aad0f8a9ecd4b890df2854ffedd492d8"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "37b7c6f17fc1e0168cc258cffaea211a"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "716ec66aaabd093a2f22debf0dedf28c"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(对应源图skuimg05玫瑰客厅/skuimg06海洋车内/skuimg07柠檬浴室/detail01全屋)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+5-6源页卖点,单瓶颜色/花瓣盖与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_12.jpg",
+   "source_image": "src/skuimg07.jpg (payload pos.12 shared_skuimg07, lemon)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-328ac39d-1049-4a27-aeba-b277c5947a39.webp",
+   "title": [
+    "ЛИМОН",
+    "ДЛЯ ВАННОЙ"
+   ],
+   "subtitle": "Ароматические шарики • 260 г",
+   "bullets": [
+    "Яркий аромат лимона",
+    "Свежий и бодрящий",
+    "Для ванной и туалета",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней"
+   ],
+   "master_md5": "d5fd610e0f6f9d5de23534a4f82431ac",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "ed3861c3c3fa28e9949e6bfcf78b8628"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "3395b73a139a2794f365fa0d7f458f49"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "cedc455857014c0df681a954aceeb497"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "92e854e5939345803ea718e890ef074a"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "b3545116f3b6b49f25c3e68e4453f6e9"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(对应源图skuimg05玫瑰客厅/skuimg06海洋车内/skuimg07柠檬浴室/detail01全屋)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+5-6源页卖点,单瓶颜色/花瓣盖与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_13.jpg",
+   "source_image": "src/detail01.jpg (payload pos.13 shared_detail01, rooms)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-cab3d33a-f74e-4e0a-9bbc-ac7f77fd03f8.webp",
+   "title": [
+    "АРОМАТ",
+    "ДЛЯ ВСЕГО ДОМА"
+   ],
+   "subtitle": "Поставьте там, где нужно",
+   "bullets": [
+    "Для гостиной",
+    "Для спальни",
+    "Для ванной",
+    "Для кухни",
+    "Для кабинета",
+    "Для офиса"
+   ],
+   "master_md5": "0381b741c4e5784d05a7d457efc0e827",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "4b5328aa6a947ff2415fcd9a30b088e0"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "aa21be71d7762f955c45811820098dd5"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "979136b1c9faaa400cd75d28d23c96fc"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "9ab1cf7a3e7c7ad8a5a2cc10a6088b5a"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "03bfe4cad2dedefbd1041e7ad6771681"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(对应源图skuimg05玫瑰客厅/skuimg06海洋车内/skuimg07柠檬浴室/detail01全屋)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+5-6源页卖点,单瓶颜色/花瓣盖与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  }
+ ]
+}

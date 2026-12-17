@@ -1,0 +1,199 @@
+{
+ "serial": 26,
+ "batch": "BEAD-JAS_08-11",
+ "cursor_next": "BEAD-JAS _12",
+ "items": [
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-JAS",
+   "slot": 8,
+   "file": "BEAD-JAS_08.jpg",
+   "source_image": "src/skuimg03.jpg (payload pos.08 shared_skuimg03, jasmine own slot, living/bedroom)",
+   "base": "media-generation-vertical-3-4-photorealistic-cl-0-2b5d49c5-d552-4d01-830f-25343624879d.webp",
+   "title": [
+    "ЖАСМИН",
+    "ЧИСТАЯ СВЕЖЕСТЬ"
+   ],
+   "subtitle": "Белые цветы • лёгкий аромат",
+   "bullets": [
+    "Чистый лёгкий аромат",
+    "Для гостиной и спальни",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней",
+    "Крышка в форме цветка",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "7b1b5de85002113b0c0203bb387ef751",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "2facf0c9fae0484ad52132d260b0884a"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "c34e66a385e7d48614b89293b3d2bf68"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "757f2948c397e9bda20822e68565d07f"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "cd518fd93c8010f6ca45c2850bbe7c68"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "3e4c347984de033c88e981837192b730"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(08客厅阅读角圆木桌扶手椅书架落地灯白花茉莉绿瓶大前景/skuimg03茉莉本槽)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充不遮产品,大标题+副题+6源页卖点,单瓶第一焦点55-70%,瓶形/绿花瓣盖/绿珠/白花印刷与skuimg03一致,瓶身印刷保留不翻译,白花只称Белые цветы不用Гардения,香型数量用Ароматы на выбор不写总数,260г/1шт口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20绿盖绿珠花印刷准,主体11/12右大前景约57%,构图9/10阅读角避OSM08客厅/COL08浴室,字体11/12三级无框左列,色彩8/8,光影8/8,背景8/8铺满,俄语8/8客厅卧室按skuimg03,营销6/7,缩略7/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-JAS",
+   "slot": 9,
+   "file": "BEAD-JAS_09.jpg",
+   "source_image": "src/skuimg04.jpg (payload pos.09 shared_skuimg04, lavender slot) + src/skuimg03.jpg (jasmine green bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-ex-0-067fc3d7-e3a5-4121-87e5-d84578bb1cd1.webp",
+   "title": [
+    "ЖАСМИН",
+    "И ЛАВАНДА"
+   ],
+   "subtitle": "Ароматы на выбор",
+   "bullets": [
+    "Лаванда — для отдыха",
+    "Жасмин — белые цветы",
+    "Для спальни и гостиной",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "f85f2c9dd17c4ade97bcdb6540b1292f",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "c7f69c63e89d4d70b2fb3c221aa75184"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "3c6e808d1aa89f5219085e1d6548e9d0"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "e2cfb2ce7f3d3b010b945832f2a7356c"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "271287e88bd50053ee57d8e2d013c5bc"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "1bc637ab24f5700e326489f13e0d119b"
+    }
+   },
+   "score": 91,
+   "qa": "AI无字场景底图(09卧室梳妆台圆镜暖灯薰衣草花瓶淡紫床品茉莉绿瓶大前景/skuimg04薰衣草槽)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充不遮产品,大标题+副题+6源页卖点,单瓶第一焦点55-70%,瓶形/绿花瓣盖/绿珠/白花印刷与skuimg03一致,瓶身印刷保留不翻译,白花只称Белые цветы不用Гардения,香型数量用Ароматы на выбор不写总数,260г/1шт口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20绿盖绿珠印刷保留,主体11/12约60%,构图9/10梳妆台圆镜避COL09衣柜/OSM09卧室,字体11/12,色彩7/8绿紫,光影8/8暖灯,背景8/8,俄语8/8薰衣草按skuimg04,营销6/7,缩略7/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-JAS",
+   "slot": 10,
+   "file": "BEAD-JAS_10.jpg",
+   "source_image": "src/skuimg05.jpg (payload pos.10 shared_skuimg05, rose slot) + src/skuimg03.jpg (jasmine green bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-ex-0-84de17d2-1fdb-433b-8b2e-e5a785ee5798.webp",
+   "title": [
+    "ЖАСМИН",
+    "И РОЗА"
+   ],
+   "subtitle": "Ароматы на выбор",
+   "bullets": [
+    "Роза — нежный аромат",
+    "Жасмин — белые цветы",
+    "Для спальни и гостиной",
+    "Нейтрализует запахи",
+    "Крышка в форме цветка",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "2318ccc98e171cc5899606a5754b77b7",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "87f43cbc45f221ecafebf265f1aec001"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "7a1e8e4e1c2d928b96777730abeb814f"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "4ca0c02661094c6e0b59627770534fe5"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "907e361f7769c4fdb240d43e61c3d723"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "93630aa9cfa3d87fb9d5a3747c2b04f5"
+    }
+   },
+   "score": 91,
+   "qa": "AI无字场景底图(10卧室梳妆台大理石面粉玫瑰香水托盘椭圆镜茉莉绿瓶大前景/skuimg05玫瑰槽)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充不遮产品,大标题+副题+6源页卖点,单瓶第一焦点55-70%,瓶形/绿花瓣盖/绿珠/白花印刷与skuimg03一致,瓶身印刷保留不翻译,白花只称Белые цветы不用Гардения,香型数量用Ароматы на выбор不写总数,260г/1шт口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20绿盖绿珠花印刷准,主体11/12约55%,构图9/10梳妆台玫瑰避COL10阳台/OSM10客厅,字体11/12,色彩8/8绿粉,光影7/8,背景8/8,俄语8/8玫瑰按skuimg05,营销6/7,缩略7/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-JAS",
+   "slot": 11,
+   "file": "BEAD-JAS_11.jpg",
+   "source_image": "src/skuimg06.jpg (payload pos.11 shared_skuimg06, ocean slot) + src/skuimg03.jpg (jasmine green bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-ex-0-23de6940-1a96-4ff3-96ea-bba8be648094.webp",
+   "title": [
+    "ЖАСМИН",
+    "И ОКЕАН"
+   ],
+   "subtitle": "Ароматы на выбор",
+   "bullets": [
+    "Океан — морская свежесть",
+    "Жасмин — белые цветы",
+    "Для дома и автомобиля",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "adfa849ab57531549e459ffd4f541baa",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "cbae7b1f47184759d764cf3804c26ae3"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "753248517e753146b7397b63fb902575"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "782ea9dd5e89194a9bf424fd73516dd2"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "74fd08d267e7bac55578dfd03996f574"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "5b75f240f42cc264b2db7910bf9c9d05"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(11海滨风餐厅橡木餐桌蓝白条纹桌旗贝壳碗蓝瓶白花窗外海景茉莉绿瓶大前景/skuimg06海洋槽)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充不遮产品,大标题+副题+6源页卖点,单瓶第一焦点55-70%,瓶形/绿花瓣盖/绿珠/白花印刷与skuimg03一致,瓶身印刷保留不翻译,白花只称Белые цветы不用Гардения,香型数量用Ароматы на выбор不写总数,260г/1шт口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20绿盖绿珠花印刷准,主体11/12约62%,构图9/10海滨餐厅避COL11玄关/OSM11车内,字体11/12,色彩8/8绿蓝白,光影8/8,背景8/8,俄语8/8海洋按skuimg06,营销6/7,缩略7/7"
+  }
+ ]
+}

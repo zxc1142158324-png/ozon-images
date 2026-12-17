@@ -1,0 +1,199 @@
+{
+ "serial": 26,
+ "batch": "BEAD-COL_15-18",
+ "cursor_next": "BEAD-COL _19",
+ "items": [
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 15,
+   "file": "BEAD-COL_15.jpg",
+   "source_image": "src/detail03.jpg (payload pos.15 shared_detail03, pleasant fragrance/not masking) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-f9bbbc15-9779-47ee-8699-89c305c8d3f5.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "ЧИСТЫЙ ВОЗДУХ"
+   ],
+   "subtitle": "Не маскирует, а освежает",
+   "bullets": [
+    "Приятный лёгкий аромат",
+    "Нейтрализует запахи",
+    "Стойкий аромат",
+    "Для спальни и дома",
+    "Ароматы на выбор",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "8b05ed3fe48b50e0d7ad5b1058228830",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "aa8e1fd09ffc73dd67b4bda98f484ef4"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "b1a6d6e311e4f72c7448aa51a8dbe296"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "2bd9e1974e2f5dc5f73e7e8b36407e8d"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "c5fc911ab695d760607a2f602859aba4"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "7eff8b9ed0cf1fd9c2378b2355708bac"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(15卧室床头柜古龙浅蓝瓶/detail03怡人清香)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/浅蓝古龙蓝珠与BEAD-COL源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶浅蓝花瓣盖蓝珠印刷保留,主体10/12右置第一焦点接触阴影,构图9/10卧室床头柜避OSM15浴室双瓶/COL已有,字体11/12三级无框左列卖点,色彩8/8蓝灰卧室,光影8/8晨光,背景8/8铺满,俄语8/8,营销6/7,缩略6/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 16,
+   "file": "BEAD-COL_16.jpg",
+   "source_image": "src/detail05.jpg (payload pos.16 shared_detail05, water-absorbing resin 2-3 months; payload skips detail04) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-c2ed5b2d-4350-4c74-a836-e4788809c415.webp",
+   "title": [
+    "АРОМАТ",
+    "2–3 МЕСЯЦА"
+   ],
+   "subtitle": "Водопоглощающая смола",
+   "bullets": [
+    "Шарики испаряют аромат",
+    "Естественное испарение",
+    "Зависит от помещения",
+    "Зависит от площади",
+    "Зависит от температуры",
+    "Гелевые шарики • 260 г"
+   ],
+   "master_md5": "b406ace992d4eb33cf7e9b884ceaad0b",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "ccfe7d88dbeae05a090ecf19ce392c27"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "9913d820f65f96e404f8fb7b3e55c7d2"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "029a8c521fbf53d9c7102c8b02726822"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "1b6008e89d0dd0c627d499e19ccf5098"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "6069cf4c700b8016338a43e5ad77733b"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(16客厅茶几沙发古龙浅蓝瓶+蓝珠小碟/detail05吸水树脂2-3个月)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/浅蓝古龙蓝珠与BEAD-COL源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶古龙蓝珠+小碟蓝珠示吸水树脂,主体10/12,构图9/10客厅茶几避OSM16薰衣草田倒瓶,字体11/12底部双列无框,色彩8/8,光影8/8,背景8/8,俄语8/8 2-3个月三依赖按detail05,营销7/7,缩略7/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 17,
+   "file": "BEAD-COL_17.jpg",
+   "source_image": "src/detail06.jpg (payload pos.17 shared_detail06, scents for different occasions) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-a0d88328-108f-401c-a133-0c7c65fc56b2.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "И ДРУГИЕ АРОМАТЫ"
+   ],
+   "subtitle": "Ароматы на выбор",
+   "bullets": [
+    "Одеколон — классика",
+    "Османтус и жасмин",
+    "Лаванда и роза",
+    "Лимон и океан",
+    "Для разных помещений",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "12bef73fa08d8164d45cc28388adefa6",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "4aa1bef5e9d8517e83a5b1344a81f85e"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "fa48414c28f8d6252bfc963fe9c34e0d"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "d1ce0ddc5820e7882772bd72f04a6a3b"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "a82d9a14ce933b75472857695e418c67"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "2d46b11bdab251b79f5dc590e5859465"
+    }
+   },
+   "score": 90,
+   "qa": "AI无字场景底图(17阅读角边几扶手椅古龙浅蓝瓶/detail06香型选择)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/浅蓝古龙蓝珠与BEAD-COL源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶古龙蓝珠印刷保留,主体10/12左置,构图9/10阅读角避OSM17五瓶梳妆台,字体10/12右列卖点扶手椅上对比略弱但可读,色彩7/8暖棕蓝,光影8/8,背景8/8,俄语8/8香型清单不写总数,营销6/7,缩略6/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 18,
+   "file": "BEAD-COL_18.jpg",
+   "source_image": "src/detail07.jpg (payload pos.18 shared_detail07, lavender/lemon scent story) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-db52be6b-8717-4739-9b59-7e5ca6ebbcbf.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "СВЕЖЕСТЬ И УЮТ"
+   ],
+   "subtitle": "Классический аромат дома",
+   "bullets": [
+    "Свежий приятный аромат",
+    "Классический парфюм",
+    "Нейтрализует запахи",
+    "Аромат 2–3 месяца",
+    "Ароматы на выбор",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "7ee6cc8e99d0b077ac50a11e104c5896",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "73a4b6468a138aef8efd3b4d68b5ef26"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "550cb949214dc7da01dcc5c74b8a4fac"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "631778b3ddedcf910d8378d9b24e822a"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "115804c32adf70cdcb01fbaa05cbd2cf"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "01b77b802529a9edf9d1bfbf1b899f2c"
+    }
+   },
+   "score": 91,
+   "qa": "AI无字场景底图(18浴缸木托盘SPA角古龙浅蓝瓶/detail07)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/浅蓝古龙蓝珠与BEAD-COL源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶古龙蓝珠印刷保留,主体11/12居中大,构图9/10浴缸托盘SPA角避OSM18厨房双瓶/COL08洗手台,字体11/12底部双列无框,色彩8/8蓝白木,光影7/8,背景8/8,俄语8/8,营销6/7,缩略7/7"
+  }
+ ]
+}

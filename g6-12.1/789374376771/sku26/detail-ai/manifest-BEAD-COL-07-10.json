@@ -1,0 +1,199 @@
+{
+ "serial": 26,
+ "batch": "BEAD-COL_07-10",
+ "cursor_next": "BEAD-COL _11",
+ "items": [
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 7,
+   "file": "BEAD-COL_07.jpg",
+   "source_image": "src/skuimg02.jpg (payload pos.07 shared_skuimg02, cologne) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-dad27426-622b-49b9-8948-c12545ee501b.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "ДЛЯ КАБИНЕТА"
+   ],
+   "subtitle": "Гелевые шарики • 260 г",
+   "bullets": [
+    "Классический парфюм",
+    "Свежий и приятный",
+    "Для кабинета и авто",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "077c88536680a46bdba5032ea797fbdb",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "d37925eeefec3bededeb09348fcb1491"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "7f3bf9761a57d182303c845903c19285"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "5cedc873667ef405942e0b320231dbc0"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "0d00dc7805ecade9dcc4c6a6095503c6"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "b60d2c8c58968edbf5fecfe952412735"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(07办公室书桌古龙浅蓝瓶/skuimg02)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,瓶形/花瓣盖/浅蓝古龙与BEAD-COL源图一致,香型数量用Ароматы на выбор口径避开矛盾(本段未写总数),260г口径,零中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实性/瓶色对应BEAD-COL源图,主体第一焦点带接触阴影,场景具体铺满且与OSM同槽位及COL02-06区分,三级文字层级无框,配色匹配古龙浅蓝,缩略图可辨瓶形与标题"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 8,
+   "file": "BEAD-COL_08.jpg",
+   "source_image": "src/skuimg03.jpg (payload pos.08 shared_skuimg03, jasmine slot) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-14119fa0-3d1b-4f48-b628-562c0cf37d9b.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "ЧИСТАЯ СВЕЖЕСТЬ"
+   ],
+   "subtitle": "Ароматические шарики • 260 г",
+   "bullets": [
+    "Чистый лёгкий аромат",
+    "Классический парфюм",
+    "Для ванной и туалета",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "89e02903d5eadf275055dc6f71a492e0",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "bde72a030356406dbd8e54aacbd20730"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "d2c547ca04d4510b5eef27fae20cb510"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "c8727e5c4e5ece917585d2c45dae1783"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "0cb6e4a7d5d394aca750ab036180f19d"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "1c74779077c8b0ac390c5f5c5273695f"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(08浴室洗手台古龙浅蓝瓶/skuimg03槽)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,瓶形/花瓣盖/浅蓝古龙与BEAD-COL源图一致,香型数量用Ароматы на выбор口径避开矛盾(本段未写总数),260г口径,零中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实性/瓶色对应BEAD-COL源图,主体第一焦点带接触阴影,场景具体铺满且与OSM同槽位及COL02-06区分,三级文字层级无框,配色匹配古龙浅蓝,缩略图可辨瓶形与标题"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 9,
+   "file": "BEAD-COL_09.jpg",
+   "source_image": "src/skuimg04.jpg (payload pos.09 shared_skuimg04, lavender slot) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-00c09799-7e98-4b4d-9ecc-4c3a8e0678f2.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "ДЛЯ ГАРДЕРОБА"
+   ],
+   "subtitle": "Ароматические шарики • 260 г",
+   "bullets": [
+    "Свежий классический аромат",
+    "Для гардеробной и спальни",
+    "Нейтрализует запахи",
+    "Растительные экстракты",
+    "Аромат около 60 дней",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "9d0d7d8511cc3552e4d3c117506b7384",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "d2fc30afce8ab6b1b9f01505ecea48c8"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "67c125a016337e0fea075cb52ef598a4"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "a612061887bbd087c0a66048568ebef0"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "d4ff83853db1f6063e37e4cf1a0b182f"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "86c0d599d0e5ca9cddc0366a480a7360"
+    }
+   },
+   "score": 91,
+   "qa": "AI无字场景底图(09衣柜层板古龙浅蓝瓶/skuimg04槽)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,瓶形/花瓣盖/浅蓝古龙与BEAD-COL源图一致,香型数量用Ароматы на выбор口径避开矛盾(本段未写总数),260г口径,零中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实性/瓶色对应BEAD-COL源图,主体第一焦点带接触阴影,场景具体铺满且与OSM同槽位及COL02-06区分,三级文字层级无框,配色匹配古龙浅蓝,缩略图可辨瓶形与标题"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 10,
+   "file": "BEAD-COL_10.jpg",
+   "source_image": "src/skuimg05.jpg (payload pos.10 shared_skuimg05, rose slot) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-d32dab2f-9373-40e7-bf04-95d97a25089b.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "УЮТ ДОМА"
+   ],
+   "subtitle": "Ароматические шарики • 260 г",
+   "bullets": [
+    "Классический парфюм",
+    "Свежий и приятный",
+    "Для гостиной",
+    "Для гардеробной",
+    "Аромат около 60 дней",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "5950801bd97b296dc7891243f76f0fa3",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "1c19f628b4cb90665b66f378acbc3381"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "a63fcb9184da445717cfdfeb4f66251c"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "d8b25b86f146261c201d8aa4387435e4"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "d1817328fe30a45e4309b653d9ba0e58"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "be74c80e86120d1f96941729abef5919"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(10阳台休闲角古龙浅蓝瓶/skuimg05槽)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,瓶形/花瓣盖/浅蓝古龙与BEAD-COL源图一致,香型数量用Ароматы на выбор口径避开矛盾(本段未写总数),260г口径,零中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实性/瓶色对应BEAD-COL源图,主体第一焦点带接触阴影,场景具体铺满且与OSM同槽位及COL02-06区分,三级文字层级无框,配色匹配古龙浅蓝,缩略图可辨瓶形与标题"
+  }
+ ]
+}

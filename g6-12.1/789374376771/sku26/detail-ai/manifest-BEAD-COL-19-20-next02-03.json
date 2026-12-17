@@ -1,0 +1,211 @@
+{
+ "serial": 26,
+ "batch": "BEAD-COL_19-20+BEAD-JAS_02-03",
+ "cursor_next": "BEAD-JAS _04",
+ "items": [
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 19,
+   "file": "BEAD-COL_19.jpg",
+   "source_image": "src/detail08.jpg (payload pos.19 shared_detail08, rose+ocean scent story) + src/skuimg02.jpg (cologne light-blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-e-0-828ef71c-7aa5-4271-aaec-587217560a11.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "АРОМАТЫ НА ВЫБОР"
+   ],
+   "subtitle": "Роза и океан — тоже",
+   "bullets": [
+    "Одеколон — классика",
+    "Роза — сладкая романтика",
+    "Океан — чистота, комфорт",
+    "Нейтрализует запахи",
+    "Ароматы на выбор",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "72a645d1ac6f1896ed1986f08663a747",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "dd95fcd763e5ce9861028ca54c1d2b26"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "23aee053ba24417d868a7bb31feb3604"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "f2120495ba862d92f48fb3095a451581"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "092b75aab4f018f2483cf0af33c7e925"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "8cbf99496aa715ea15f7513932967a14"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(19阳台露台藤桌红玫瑰+蓝靠垫海景黄昏古龙浅蓝瓶/detail08玫瑰海洋香型故事)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/颜色与对应SKU源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶古龙浅蓝花瓣盖蓝珠印刷准,主体11/12右置大接触阴影,构图9/10阳台露台避OSM19浴室/COL已有,字体11/12三级无框双列,色彩8/8蓝红黄昏,光影8/8,背景8/8铺满,俄语8/8玫瑰海洋按detail08不写总数,营销6/7,缩略7/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 20,
+   "file": "BEAD-COL_20.jpg",
+   "source_image": "src/detail09.jpg (payload pos.20 shared_detail09, jasmine scent story) + src/skuimg02.jpg (cologne light-blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-e-0-75916e83-8481-491f-bbd4-1e0d98c4f8bf.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "БЕЛЫЕ ЦВЕТЫ"
+   ],
+   "subtitle": "Жасмин — нежность дома",
+   "bullets": [
+    "Одеколон — классика",
+    "Жасмин — лёгкая свежесть",
+    "Стойкий приятный аромат",
+    "Нейтрализует запахи",
+    "Ароматы на выбор",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "a76165f237311b0dca01ea0a650aa9d7",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "fee92adfbe24ca6048bee2083b120aea"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "7ec3292816ed99eeb225321b09fdcba8"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "0aee4a56cb1a196a25691e7ecafdf0dc"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "0bb6e14e2723f9deb29ecff0013eb1fa"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "0837a81506735144eeeba618839e13fc"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(20厨房窗台晨光白花茶杯古龙浅蓝瓶/detail09茉莉香型故事)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/颜色与对应SKU源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶古龙蓝珠印刷准,主体11/12,构图9/10厨房窗台避OSM20客厅茶桌,字体11/12,色彩8/8蓝绿白,光影8/8晨光,背景8/8,俄语8/8茉莉按detail09,营销6/7,缩略7/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-JAS",
+   "slot": 2,
+   "file": "BEAD-JAS_02.jpg",
+   "source_image": "src/main2.jpg (payload pos.02 shared_main2, odours: shoes/pets/bedroom/bathroom/living) + src/skuimg03.jpg (jasmine green bottle, living/bedroom)",
+   "base": "media-generation-vertical-3-4-photorealistic-e-0-73ac236d-3543-49f3-b3a2-1fb7e98dcbe2.webp",
+   "title": [
+    "ЖАСМИН",
+    "БЕЗ ЗАПАХОВ"
+   ],
+   "subtitle": "Свежесть для всего дома",
+   "bullets": [
+    "Против запаха животных",
+    "Против сырости в гостиной",
+    "Для гостиной и спальни",
+    "Нейтрализует запахи",
+    "Ароматы на выбор",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "fc9e75d1135b4c4024936eaa43b5b8e9",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "6cf55f1660be9a8a08f93ef4bda6d045"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "200e49931f4dd19b0891d2fe9dcdbbda"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "1fd8d9a3390770b02f8e20672890a7c1"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "b9e6f1e185e39272b2678fe64619eafd"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "8be391d3f4776de0be2b8e1b0229e8b9"
+    }
+   },
+   "score": 91,
+   "qa": "AI无字场景底图(JAS02客厅边桌沙发远景猫+白花茉莉绿瓶/main2异味)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/颜色与对应SKU源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶茉莉绿盖绿珠白花印刷保留,主体11/12,构图9/10客厅边桌猫远景避COL02玄关/OSM02,字体11/12,色彩8/8绿米白,光影7/8,背景8/8,俄语8/8异味按main2客厅卧室按skuimg03,营销6/7,缩略6/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-JAS",
+   "slot": 3,
+   "file": "BEAD-JAS_03.jpg",
+   "source_image": "src/main3.jpg (payload pos.03 shared_main3, features: 60 days/plant extract/water-absorbing resin) + src/skuimg03.jpg (jasmine green bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-e-0-ce0cdca5-5051-4ad8-9694-ef38bee1c295.webp",
+   "title": [
+    "ЖАСМИН",
+    "ЛЁГКАЯ СВЕЖЕСТЬ"
+   ],
+   "subtitle": "Чистый цветочный аромат",
+   "bullets": [
+    "Аромат до 60 дней",
+    "Насыщенный чистый аромат",
+    "Нейтрализует запахи",
+    "Растительные экстракты",
+    "Водопоглощающая смола",
+    "Белые цветы • 260 г"
+   ],
+   "master_md5": "bbf9334841e5d81c23705eb36f1def84",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "fd9dc1dc6821090d9b3946d58ab023a4"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "058c2eb93fa588cae6327812eceeb525"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "31fe6e336b98917a6205e6428fee9ef6"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "2db66d6292dbafdc13cb2f91097fe75f"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "b5ed2b061ffdaa2d815177181079bcbb"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(JAS03浴室大理石台毛巾白花绿珠小碟茉莉绿瓶/main3特点)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/颜色与对应SKU源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶茉莉绿珠+绿珠小碟,主体11/12,构图9/10浴室大理石台避COL03梳妆台,字体11/12,色彩8/8绿白,光影8/8,背景8/8,俄语8/8 60天植物萃取吸水树脂按main3,营销6/7,缩略7/7"
+  }
+ ],
+ "col_closed": true,
+ "col_note": "BEAD-COL _02-_20全部完成收官(20槽,_01主图不在本整改段)",
+ "next_sku_verified": {
+  "code": "BEAD-JAS",
+  "name_cn": "微风茉莉260g",
+  "scent_ru": "Жасмин",
+  "color_ru": "зеленый",
+  "hero": "src/skuimg03.jpg",
+  "weight_net_g": 260,
+  "items_in_pack": 1,
+  "note": "绿花瓣盖+绿珠+瓶身白花印刷,源页推荐客厅/卧室;白花视觉只称Белые цветы,不称栀子;payload槽位与COL同序:_02=shared_main2,_03=shared_main3"
+ }
+}

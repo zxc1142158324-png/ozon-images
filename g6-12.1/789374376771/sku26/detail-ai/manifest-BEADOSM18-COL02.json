@@ -1,0 +1,199 @@
+{
+ "serial": 26,
+ "batch": "BEAD-OSM_18-20+BEAD-COL_02",
+ "cursor_next": "BEAD-COL _03",
+ "items": [
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "slot": 18,
+   "file": "BEAD-OSM_18.jpg",
+   "source_image": "src/detail07.jpg (payload pos.18 shared_detail07, lavender+lemon)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-ea2812d6-4f89-4316-b77e-346597348ccc.webp",
+   "title": [
+    "ЛАВАНДА",
+    "И ЛИМОН"
+   ],
+   "subtitle": "Романтика Прованса дома",
+   "bullets": [
+    "Нежный аромат лаванды",
+    "Свежий аромат лимона",
+    "Фруктовая свежесть",
+    "Ароматы на выбор",
+    "Нейтрализует запахи",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "abc3069887b62b710e7c03764b48d2d3",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "272b409a24d3a0f99980cbcd7192f279"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "517ac594455bbc3cccb75db2c31b8e59"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "6f7c65ddf7f4c2313311d1a0ad761c2f"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "59106621025d717674bd6078c1e72b96"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "5cb6e21046857ba5f1979f80baab81f9"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(18厨房薰衣草紫瓶+柠檬黄瓶/detail07;19浴室玫瑰红瓶+海洋蓝瓶/detail08;20客厅茶桌茉莉绿瓶/detail09;COL02玄关古龙浅蓝瓶/main2+skuimg02)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+6源页卖点,瓶形/花瓣盖/颜色与对应源图一致,零中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实性/瓶色对应源图,主体第一焦点带接触阴影,场景具体铺满,三级文字层级无框,配色匹配香型,缩略图可辨瓶形与标题"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "slot": 19,
+   "file": "BEAD-OSM_19.jpg",
+   "source_image": "src/detail08.jpg (payload pos.19 shared_detail08, rose+ocean)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-4f7398ab-66cf-4697-a6b7-3861f3a5364d.webp",
+   "title": [
+    "РОЗА",
+    "И ОКЕАН"
+   ],
+   "subtitle": "Романтика и чистота",
+   "bullets": [
+    "Сладкий аромат розы",
+    "Свежесть океана",
+    "Чистота и комфорт",
+    "Ароматы на выбор",
+    "Нейтрализует запахи",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "8539760ea260cff469202f216e3c75fb",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "0c425fba9fe1f507ec7c210233525ff6"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "627c7955e18a04565422d9ff4ea5532a"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "37d72cb686abeda96e8b993b942e82dd"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "0c9c884d31512144677b1a87ed0a9840"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "2a96cd4ab5ddcf21bffe6d5c7e592c12"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(18厨房薰衣草紫瓶+柠檬黄瓶/detail07;19浴室玫瑰红瓶+海洋蓝瓶/detail08;20客厅茶桌茉莉绿瓶/detail09;COL02玄关古龙浅蓝瓶/main2+skuimg02)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+6源页卖点,瓶形/花瓣盖/颜色与对应源图一致,零中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实性/瓶色对应源图,主体第一焦点带接触阴影,场景具体铺满,三级文字层级无框,配色匹配香型,缩略图可辨瓶形与标题"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "slot": 20,
+   "file": "BEAD-OSM_20.jpg",
+   "source_image": "src/detail09.jpg (payload pos.20 shared_detail09, jasmine)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-bbdd5d3b-9063-4add-b5c6-6a75c274bb4a.webp",
+   "title": [
+    "ЖАСМИН",
+    "НЕЖНОСТЬ"
+   ],
+   "subtitle": "Тонкий цветочный аромат",
+   "bullets": [
+    "Нежный аромат жасмина",
+    "Чистая свежесть",
+    "Уют дома",
+    "Ароматы на выбор",
+    "Аромат около 60 дней",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "0b65204218e108e369ef8c00dd2f5066",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "4cf128308ddebcdf8e8a2addf89644ac"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "6d83eff2efd488dfe43b1c0a7b2ca757"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "d9e0604d684c74ef7cc6a25a9383fca3"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "0acbb7a05392ccf9370e2ad79cf0a5ce"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "777d394a3bc3b3687e5ca8428433888e"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(18厨房薰衣草紫瓶+柠檬黄瓶/detail07;19浴室玫瑰红瓶+海洋蓝瓶/detail08;20客厅茶桌茉莉绿瓶/detail09;COL02玄关古龙浅蓝瓶/main2+skuimg02)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+6源页卖点,瓶形/花瓣盖/颜色与对应源图一致,零中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实性/瓶色对应源图,主体第一焦点带接触阴影,场景具体铺满,三级文字层级无框,配色匹配香型,缩略图可辨瓶形与标题"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 2,
+   "file": "BEAD-COL_02.jpg",
+   "source_image": "src/main2.jpg (payload pos.02 shared_main2, odors) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-7606c140-16d6-4ce4-b57b-723842f52cc0.webp",
+   "title": [
+    "СВЕЖЕСТЬ",
+    "БЕЗ ЗАПАХОВ"
+   ],
+   "subtitle": "Одеколон • для прихожей",
+   "bullets": [
+    "Против запаха обуви",
+    "Против запаха животных",
+    "Против духоты в спальне",
+    "Против запахов в ванной",
+    "Против сырости в гостиной",
+    "Одеколон • 260 г"
+   ],
+   "master_md5": "847f1f100c37d9b9845adf95e2bc8078",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "79e2706af15b786623c2ce101edfa83c"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "96cc90359ce42c590042dd3569c9c28e"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "18afb7853da4cfa8f012a36a5723b8cf"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "0d2c34058ea3fa044b06563b6a7f566a"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "c99df9c151734fc1137eea2cdc01cf7d"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(18厨房薰衣草紫瓶+柠檬黄瓶/detail07;19浴室玫瑰红瓶+海洋蓝瓶/detail08;20客厅茶桌茉莉绿瓶/detail09;COL02玄关古龙浅蓝瓶/main2+skuimg02)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+6源页卖点,瓶形/花瓣盖/颜色与对应源图一致,零中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实性/瓶色对应源图,主体第一焦点带接触阴影,场景具体铺满,三级文字层级无框,配色匹配香型,缩略图可辨瓶形与标题"
+  }
+ ]
+}

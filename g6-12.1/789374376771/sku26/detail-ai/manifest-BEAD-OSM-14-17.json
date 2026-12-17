@@ -1,0 +1,191 @@
+{
+ "serial": 26,
+ "sku": "BEAD-OSM",
+ "batch": "14-17",
+ "items": [
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_14.jpg",
+   "source_image": "src/detail02.jpg (payload pos.14 shared_detail02, precautions)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-48e76f3f-a64a-4a81-957a-a401fb95c32f.webp",
+   "title": [
+    "ВАЖНО",
+    "ЗНАТЬ"
+   ],
+   "subtitle": "Меры предосторожности",
+   "bullets": [
+    "Вне доступа детей",
+    "Вне доступа пожилых",
+    "Не глотать шарики",
+    "Если проглотили — к врачу",
+    "Беречь от солнца",
+    "Беречь от перегрева"
+   ],
+   "master_md5": "a91f58766ae374956f4bcbe84205f694",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "6c09a2b0891bfcb9ecfb8d97ee812eea"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "a40d0d731ca97ea4c3ad0eeb26ff066d"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "bc37dfa8739b50908f9627c4c8451e2c"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "8249ab8593005cf0779700378e88cfe0"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "fc2094e3b36432956ca2f73e95386c4f"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(对应源图detail02注意事项桂花瓶高架/detail03薰衣草+海洋双瓶/detail05紫珠倒出2-3个月/detail06五香型)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+6源页卖点,瓶形/花瓣盖/颜色与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_15.jpg",
+   "source_image": "src/detail03.jpg (payload pos.15 shared_detail03, lavender+ocean)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-bd470a90-4f66-40e6-99ef-a3d3335aa525.webp",
+   "title": [
+    "ДЫШИТЕ",
+    "ЧИСТЫМ ВОЗДУХОМ"
+   ],
+   "subtitle": "Не маскирует, а освежает",
+   "bullets": [
+    "Ароматы на выбор",
+    "Нейтрализует запахи",
+    "Стойкий приятный аромат",
+    "Чистая свежесть",
+    "Аромат около 60 дней",
+    "Флакон 260 г"
+   ],
+   "master_md5": "4dd7a0e2fa4334e2068b3d3b0f7af170",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "c9d36fe66831c0de339e57944b455b53"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "c7d66eb750ff0277cbbd4f9cbf327b50"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "51be8ee2a438660cd96f4a3a09f84838"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "5dd9bb5d46c848f00052a54f60c3b59d"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "66fdb97870e1fe15d5b6d6fff11c9e3f"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(对应源图detail02注意事项桂花瓶高架/detail03薰衣草+海洋双瓶/detail05紫珠倒出2-3个月/detail06五香型)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+6源页卖点,瓶形/花瓣盖/颜色与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_16.jpg",
+   "source_image": "src/detail05.jpg (payload pos.16 shared_detail05, resin 2-3 months)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-eaa4f96c-0c0c-4fab-8168-063bfaad38be.webp",
+   "title": [
+    "АРОМАТ",
+    "2–3 МЕСЯЦА"
+   ],
+   "subtitle": "Водопоглощающая смола",
+   "bullets": [
+    "Шарики испаряют аромат",
+    "Естественное испарение",
+    "Зависит от помещения",
+    "Зависит от площади",
+    "Зависит от температуры",
+    "Гелевые шарики • 260 г"
+   ],
+   "master_md5": "dd8221f259d5877e85be7438ce29ea4b",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "440a8937181b63a10754cbc4b035cd3d"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "5fbdd26a2f0ec356c6d8c83cf632121d"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "9657e398dddd6e93ffd400d384c49663"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "17ceedf953e01df4cf039d2859c09f8d"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "7f3982fcc11819abd066ece19335c335"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(对应源图detail02注意事项桂花瓶高架/detail03薰衣草+海洋双瓶/detail05紫珠倒出2-3个月/detail06五香型)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+6源页卖点,瓶形/花瓣盖/颜色与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_17.jpg",
+   "source_image": "src/detail06.jpg (payload pos.17 shared_detail06, five scents)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-82f36d95-be98-4180-a0e4-455c7f3ec432.webp",
+   "title": [
+    "АРОМАТ",
+    "НА ЛЮБОЙ ВКУС"
+   ],
+   "subtitle": "Для разных помещений",
+   "bullets": [
+    "Лаванда",
+    "Лимон",
+    "Роза",
+    "Жасмин",
+    "Океан",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "a3a6a5892973e503b566bb887f4a98f8",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "fc13ec21b6351276d7568f80af81816c"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "3320b03ba150f631984643dc9072ea79"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "409cb84301494e159c5d1f719e13f152"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "c74397efbd916f2902aad51de29dfc18"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "497818fe345972c9975ca905fe9ec19e"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(对应源图detail02注意事项桂花瓶高架/detail03薰衣草+海洋双瓶/detail05紫珠倒出2-3个月/detail06五香型)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+6源页卖点,瓶形/花瓣盖/颜色与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  }
+ ]
+}

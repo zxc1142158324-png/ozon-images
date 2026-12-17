@@ -1,0 +1,199 @@
+{
+ "serial": 26,
+ "batch": "BEAD-COL_11-14",
+ "cursor_next": "BEAD-COL _15",
+ "items": [
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 11,
+   "file": "BEAD-COL_11.jpg",
+   "source_image": "src/skuimg06.jpg (payload pos.11 shared_skuimg06, ocean slot) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-3f4eea8d-22ed-4722-b5ee-485e4873adea.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "СВЕЖЕСТЬ У ВХОДА"
+   ],
+   "subtitle": "Гелевые шарики • 260 г",
+   "bullets": [
+    "Классический парфюм",
+    "Свежий и приятный",
+    "Для прихожей и авто",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "98c0fbe45d7649115a8843ab001499da",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "ef35eb5aa5eba47a7175cd5f183eb597"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "1c4e0fca8fd3d1bebbdfd6cfce7bd8d8"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "07bfc5bdaecc63f485444ea53bbd7dc7"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "8bff432508ed53fefe9680e317a00d45"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "259917147a967689a050dac3bd4cccf3"
+    }
+   },
+   "score": 91,
+   "qa": "AI无字场景底图(11玄关边柜古龙浅蓝瓶/skuimg06槽)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/浅蓝古龙蓝珠与BEAD-COL源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶浅蓝花瓣盖蓝珠瓶身印刷保留,主体10/12第一焦点接触阴影,构图9/10玄关场景铺满避OSM11车内/COL已有,字体11/12三级无框,色彩8/8蓝木对比,光影7/8,背景8/8,俄语8/8,营销6/7,缩略6/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 12,
+   "file": "BEAD-COL_12.jpg",
+   "source_image": "src/skuimg07.jpg (payload pos.12 shared_skuimg07, lemon slot) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-38b01c91-29cf-4241-ab7c-91dd0a0a7b68.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "ДЛЯ ПРАЧЕЧНОЙ"
+   ],
+   "subtitle": "Ароматические шарики • 260 г",
+   "bullets": [
+    "Чистый лёгкий аромат",
+    "Классический парфюм",
+    "Для прачечной и ванной",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней",
+    "Флакон 260 г • 1 шт"
+   ],
+   "master_md5": "1b6b91d21a99ddd2e8b2e9e654a63b7d",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "9fc24c9558dbcb898bdcdcc62b2b111a"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "23a75adc36269946d052425a7a4051b8"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "5e9539985de709e8ce110199d12969bf"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "5bef59fe68848311c2f7c2fe0ce3c788"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "812cad9bb2f8f03810305b690d1bcd1e"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(12洗衣房台面古龙浅蓝瓶/skuimg07槽)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/浅蓝古龙蓝珠与BEAD-COL源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶浅蓝花瓣盖蓝珠印刷保留,主体10/12,构图9/10洗衣房避OSM12浴室/COL08洗手台,字体11/12三级无框,色彩8/8,光影7/8,背景8/8,俄语8/8,营销6/7,缩略7/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 13,
+   "file": "BEAD-COL_13.jpg",
+   "source_image": "src/detail01.jpg (payload pos.13 shared_detail01, rooms) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-bfa3ee74-540a-45fc-8e75-26e8389973e3.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "ДЛЯ ВСЕГО ДОМА"
+   ],
+   "subtitle": "Поставьте там, где нужно",
+   "bullets": [
+    "Для гостиной",
+    "Для спальни",
+    "Для ванной",
+    "Для кухни",
+    "Для кабинета",
+    "Ароматы на выбор"
+   ],
+   "master_md5": "1a1453721a1e46a3fc516055149a3789",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "51eaeaaa1b14320db7b42a18a3996ea6"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "4f27c44c9def98330820c0e0f70a3b11"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "2d03d8361edfa50aa7fad8b37ee0eee2"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "a1a8cad9a834f3b3d539b2001e2bde11"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "b2c16f70cd7fcc76e9c905041d1cf179"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(13餐厅边柜全屋古龙浅蓝瓶/detail01)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/浅蓝古龙蓝珠与BEAD-COL源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶古龙蓝珠印刷保留,主体10/12,构图9/10餐厅边柜望全屋避OSM13客厅桌,字体11/12,色彩7/8,光影8/8,背景8/8,俄语8/8含Ароматы на выбор不写总数,营销7/7房间清单,缩略6/7"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-COL",
+   "slot": 14,
+   "file": "BEAD-COL_14.jpg",
+   "source_image": "src/detail02.jpg (payload pos.14 shared_detail02, precautions) + src/skuimg02.jpg (cologne blue bottle)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-313b45ca-047a-455e-823b-efe8eba240c3.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "ХРАНИТЕ ПРАВИЛЬНО"
+   ],
+   "subtitle": "Меры предосторожности",
+   "bullets": [
+    "Вне доступа детей",
+    "Вне доступа пожилых",
+    "Не глотать шарики",
+    "Если проглотили — к врачу",
+    "Беречь от солнца",
+    "Беречь от перегрева"
+   ],
+   "master_md5": "0eeb39024a4969fe147d26a611c4c9fb",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "4f09c534e46c4c424c74521f40f65cfa"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "fd4f63361d73cb99cfb467c6d5db7446"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "3e885741cdb69f76a79e8ac4e70f69fc"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "8f4500d787c1f92ae59ba2ef679b14d8"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "2a0239089ad3456a195832d9b8f97a76"
+    }
+   },
+   "score": 90,
+   "qa": "AI无字场景底图(14高处阴凉储物柜古龙浅蓝瓶/detail02警告)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带/拼贴,文字无边框无填充,大标题+副题+6源页卖点,单瓶瓶形/花瓣盖/浅蓝古龙蓝珠与BEAD-COL源图一致,瓶身印刷保留,香型数量用Ароматы на выбор口径不写总数,260г口径,零叠加中文零乱码,俄文无误;实际看图评分",
+   "score_evidence": "真实18/20单瓶古龙蓝珠印刷保留,主体10/12,构图9/10高处阴凉柜避OSM14高架,字体11/12警告层级清,色彩7/8,光影7/8,背景7/8柜内略空,俄语8/8警告六条按detail02,营销7/7,缩略6/7"
+  }
+ ]
+}
