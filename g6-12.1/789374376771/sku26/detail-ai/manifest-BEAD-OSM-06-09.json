@@ -1,0 +1,187 @@
+{
+ "serial": 26,
+ "sku": "BEAD-OSM",
+ "batch": "06-09",
+ "items": [
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_06.jpg",
+   "source_image": "src/skuimg01.jpg (payload pos.06 shared_skuimg01, osmanthus)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-34d9b231-d8d6-4e9e-9435-ec02d9baa60c.webp",
+   "title": [
+    "ОСМАНТУС",
+    "ДЛЯ ВАННОЙ"
+   ],
+   "subtitle": "Ароматические шарики • 260 г",
+   "bullets": [
+    "Нежный цветочный аромат",
+    "Тёплый, как осень",
+    "Для ванной и туалета",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней"
+   ],
+   "master_md5": "2a843f06e7387fd7bfc45563c6e0d74c",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "3b40e21ca16dc362f75a1d499ac4930b"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "02330304761e12f951f23870cc0b93a1"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "8591f9a1ef5c3ecbb64796419901472c"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "4f314885ef8c8563d3974e16e0cf3c5e"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "4b9c84314a941a5d2a0736d9b0819e54"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(对应源图skuimg01-04:桂花浴室/古龙车内/茉莉客厅/薰衣草卧室)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+5源页卖点,单瓶颜色/花瓣盖与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_07.jpg",
+   "source_image": "src/skuimg02.jpg (payload pos.07 shared_skuimg02, cologne)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-278f005d-078d-473f-91ff-6663f48e71e9.webp",
+   "title": [
+    "ОДЕКОЛОН",
+    "ДЛЯ АВТО"
+   ],
+   "subtitle": "Гелевые шарики • 260 г",
+   "bullets": [
+    "Классический парфюм",
+    "Свежий и приятный",
+    "Для салона автомобиля",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней"
+   ],
+   "master_md5": "6f648fb15c5a02696b733c0050bf5f1d",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "1b2f95e2e36f6554df233839b26c2e4f"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "7b2888a27132a62afb5c3ceb598bac7e"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "0bfeab8bc53fac4c348151476fd58bbc"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "725b179db7607a9a4f37cbeb3ac52495"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "25f7e29f0921708e1a980e90b3d82964"
+    }
+   },
+   "score": 92,
+   "qa": "AI无字场景底图(对应源图skuimg01-04:桂花浴室/古龙车内/茉莉客厅/薰衣草卧室)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+5源页卖点,单瓶颜色/花瓣盖与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_08.jpg",
+   "source_image": "src/skuimg03.jpg (payload pos.08 shared_skuimg03, jasmine)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-89e1d060-2b12-4275-89fe-3e9637d77c87.webp",
+   "title": [
+    "ЖАСМИН",
+    "ЧИСТАЯ СВЕЖЕСТЬ"
+   ],
+   "subtitle": "Ароматические шарики • 260 г",
+   "bullets": [
+    "Чистый лёгкий аромат",
+    "Лёгкий цветочный шлейф",
+    "Для гостиной и спальни",
+    "Нейтрализует запахи",
+    "Аромат около 60 дней"
+   ],
+   "master_md5": "0f685e9c2c6999f44fc6d869ed3266ca",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "6e7f4775867a33e4b3ea887f46a05b9f"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "92b5c151456c0ef7f30cda2e6a8bb84d"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "85aadcecf85ba4f826b624b4aca31fcc"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "c034a002baf194baabebfa9f53b4b9ce"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "bb940bd5af772b7ab0f8ffa227cce28a"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(对应源图skuimg01-04:桂花浴室/古龙车内/茉莉客厅/薰衣草卧室)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+5源页卖点,单瓶颜色/花瓣盖与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  },
+  {
+   "serial": 26,
+   "offer": "789374376771",
+   "sku": "BEAD-OSM",
+   "file": "BEAD-OSM_09.jpg",
+   "source_image": "src/skuimg04.jpg (payload pos.09 shared_skuimg04, lavender)",
+   "base": "media-generation-vertical-3-4-photorealistic-co-0-b0c90908-0393-4bd5-b056-3a40286c9a7f.webp",
+   "title": [
+    "ЛАВАНДА",
+    "ДЛЯ СНА"
+   ],
+   "subtitle": "Ароматические шарики • 260 г",
+   "bullets": [
+    "Аромат лаванды Прованса",
+    "Спокойный и мягкий",
+    "Сопровождает перед сном",
+    "Рекомендуется для спальни",
+    "Аромат около 60 дней"
+   ],
+   "master_md5": "614eb565927a05ee0306d20e3a4f19a9",
+   "stores": {
+    "mipo": {
+     "alpha": 78,
+     "md5": "34ab6edb4480e274fcaca7b9280f159e"
+    },
+    "zenova": {
+     "alpha": 72,
+     "md5": "0acb501d682789d11c8b7597c7624ca1"
+    },
+    "jackymarket": {
+     "alpha": 75,
+     "md5": "a97c1e4e0c0850a8965894ea99f23923"
+    },
+    "jackyshop": {
+     "alpha": 69,
+     "md5": "dce4db557f649ed4215b7b863042d1f3"
+    },
+    "jackymall": {
+     "alpha": 81,
+     "md5": "7277fce027763978bcda5259166903fe"
+    }
+   },
+   "score": 93,
+   "qa": "AI无字场景底图(对应源图skuimg01-04:桂花浴室/古龙车内/茉莉客厅/薰衣草卧室)+PIL俄文叠字;场景铺满1344x1792,无横幅/内嵌框/空白带,文字无边框无填充,大标题+5源页卖点,单瓶颜色/花瓣盖与对应源图一致,零中文零乱码,俄文无误;实际看图评分"
+  }
+ ]
+}
