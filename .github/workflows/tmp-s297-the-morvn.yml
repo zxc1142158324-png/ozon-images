@@ -1,0 +1,31 @@
+name: tmp-s297-the-morvn
+on: [workflow_dispatch, release]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s297-the-morvn'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-the-morvn
+          sparse-checkout-cone-mode: false
+      - name: Download and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin main && git checkout -B main origin/main
+          gh release download tmp-s297-the-morvn --repo zxc1142158324-png/ozon-images --pattern 's297-the-morvn.zip' --dir /tmp/dl
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/dl/s297-the-morvn.zip -d g2-the-morvn
+          count=$(ls g2-the-morvn/s297-the-morvn-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 132
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add g2-the-morvn
+          git commit -m "s297 the-morvn images" || echo "nothing to commit"
+          for i in 1 2 3 4 5; do git pull --rebase origin main && git push origin main && break || sleep 10; done
