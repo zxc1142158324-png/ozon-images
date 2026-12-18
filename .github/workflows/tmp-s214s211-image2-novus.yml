@@ -1,0 +1,99 @@
+name: tmp-s214s211-image2-novus
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s214s211-image2-novus'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-novus/
+      - name: Download release asset, verify, unzip, commit and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B main
+          mkdir -p /tmp/pack g2-novus
+          gh release download tmp-s214s211-image2-novus --repo "$GITHUB_REPOSITORY" --pattern 's214s211-hero-image2-novus.zip' --dir /tmp/pack
+          ls -l /tmp/pack/s214s211-hero-image2-novus.zip
+          test "$(stat -c%s /tmp/pack/s214s211-hero-image2-novus.zip)" = "24923209"
+          echo "4ece56e0e9f6d890327d85902b40acef  /tmp/pack/s214s211-hero-image2-novus.zip" | md5sum -c -
+          python3 - <<'PY'
+          import os, zipfile
+          z = zipfile.ZipFile('/tmp/pack/s214s211-hero-image2-novus.zip')
+          names = [n for n in z.namelist() if not n.endswith('/')]
+          bases = [os.path.basename(n) for n in names]
+          print('zip entries:', len(names))
+          print('zip basenames sample:', sorted(bases)[:5])
+          assert len(names) == 84, len(names)
+          assert len(set(bases)) == 84, 'duplicate basenames'
+          assert all(b.lower().endswith('.jpg') for b in bases), bases
+          matching = [b for b in bases if (b.startswith('s211') or b.startswith('s214')) and 'hero-image2' in b]
+          print('zip prefix hero-image2 count:', len(matching))
+          print('s211 count:', sum(1 for b in matching if b.startswith('s211')))
+          print('s214 count:', sum(1 for b in matching if b.startswith('s214')))
+          assert len(matching) == 84, matching
+          PY
+          unzip -j -o /tmp/pack/s214s211-hero-image2-novus.zip -d g2-novus
+          python3 - <<'PY'
+          import os, struct
+          def jpeg_size(path):
+              data = open(path, 'rb').read()
+              assert data[:2] == b'\xff\xd8', path
+              i = 2
+              while i < len(data) - 1:
+                  assert data[i] == 0xFF, (path, i)
+                  marker = data[i+1]
+                  i += 2
+                  if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                      continue
+                  length = struct.unpack('>H', data[i:i+2])[0]
+                  if marker in (0xC0, 0xC1, 0xC2):
+                      h, w = struct.unpack('>HH', data[i+3:i+7])
+                      return w, h
+                  i += length
+              raise ValueError('no SOF marker: ' + path)
+          files = sorted(f for f in os.listdir('g2-novus') if (f.startswith('s211') or f.startswith('s214')) and 'hero-image2' in f and f.lower().endswith('.jpg'))
+          print('g2-novus prefix hero-image2 count:', len(files))
+          print('s211 count:', sum(1 for f in files if f.startswith('s211')))
+          print('s214 count:', sum(1 for f in files if f.startswith('s214')))
+          print('files sample:', files[:5])
+          print('files last:', files[-3:])
+          assert len(files) == 84, files
+          for f in files:
+              size = jpeg_size(os.path.join('g2-novus', f))
+              assert size == (1200, 1600), (f, size)
+          print('all 84 images are 1200x1600')
+          PY
+          git add g2-novus
+          git status --short
+          git diff --cached --stat
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 1
+          fi
+          git commit -m "Add s214 s211 hero-image2 novus images to g2-novus (84 JPG)"
+          echo "commit: $(git rev-parse HEAD)"
+          for attempt in 1 2 3 4 5; do
+            echo "push attempt $attempt: pull --rebase first"
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "pushed: $(git rev-parse HEAD)"
+              exit 0
+            fi
+            echo "push failed on attempt $attempt"
+            sleep $((attempt * 5))
+          done
+          echo "push failed after retries"
+          exit 1
