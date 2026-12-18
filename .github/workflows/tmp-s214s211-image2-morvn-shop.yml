@@ -1,0 +1,77 @@
+name: tmp-s214s211-image2-morvn-shop
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main sparse
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-morvn-shop/
+      - name: Sync to latest main
+        run: git fetch origin main && git checkout -B main origin/main
+      - name: Download release asset and unzip flat
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s214s211-image2-morvn-shop --pattern 's214s211-hero-image2-morvn-shop.zip' --clobber
+          ls -l s214s211-hero-image2-morvn-shop.zip
+          test "$(stat -c%s s214s211-hero-image2-morvn-shop.zip)" = "25117986"
+          echo "be19da17c2e2c4bf600a1ed6e1aa4766  s214s211-hero-image2-morvn-shop.zip" | md5sum -c -
+          unzip -l s214s211-hero-image2-morvn-shop.zip
+          mkdir -p g2-morvn-shop
+          unzip -o -j s214s211-hero-image2-morvn-shop.zip -d g2-morvn-shop
+          rm -f s214s211-hero-image2-morvn-shop.zip
+      - name: Verify count and dimensions
+        run: |
+          count=$(find g2-morvn-shop -maxdepth 1 -type f \( -name 's211-*-hero-image2-*.jpg' -o -name 's214-*-hero-image2-*.jpg' \) | wc -l)
+          echo "matching count $count"
+          find g2-morvn-shop -maxdepth 1 -type f \( -name 's211-*-hero-image2-*.jpg' -o -name 's214-*-hero-image2-*.jpg' \) | sort
+          test "$count" -eq 84
+          python3 - <<'PY'
+          import glob, struct, sys
+          files=sorted(glob.glob('g2-morvn-shop/s211-*-hero-image2-*.jpg')+glob.glob('g2-morvn-shop/s214-*-hero-image2-*.jpg'))
+          print('python count', len(files))
+          for f in files:
+              data=open(f,'rb').read()
+              assert data[:2]==b'\xff\xd8', f
+              i=2; w=h=None
+              while i < len(data)-9:
+                  if data[i]!=0xFF:
+                      i+=1; continue
+                  marker=data[i+1]
+                  if marker in (0xC0,0xC1,0xC2):
+                      h,w=struct.unpack('>HH', data[i+5:i+9]); break
+                  if marker in (0xD8,0x01) or 0xD0 <= marker <= 0xD7:
+                      i+=2; continue
+                  length=struct.unpack('>H', data[i+2:i+4])[0]
+                  i+=2+length
+              print(f, w, h)
+              if (w,h)!=(1200,1600):
+                  print('bad dimensions', f, w, h); sys.exit(1)
+          print('all dimensions 1200x1600')
+          PY
+      - name: Commit and push with retry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop/s211-*-hero-image2-*.jpg g2-morvn-shop/s214-*-hero-image2-*.jpg
+          git status --short
+          if git diff --cached --quiet; then echo "no changes to commit"; git rev-parse HEAD; exit 0; fi
+          git commit -m "Add s214 s211 hero image2 morvn shop images"
+          git rev-parse HEAD
+          for attempt in 1 2; do
+            git pull --rebase origin main
+            if git push origin main; then echo "pushed on attempt $attempt"; git rev-parse HEAD; exit 0; fi
+            echo "push failed attempt $attempt"
+            if [ "$attempt" = "1" ]; then sleep 10; fi
+          done
+          exit 1
