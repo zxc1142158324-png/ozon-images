@@ -1,0 +1,74 @@
+name: tmp-s315-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s315-cheaper-cheaper'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-cheaper-cheaper/
+
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s315
+          gh release download tmp-s315-cheaper-cheaper --repo "${{ github.repository }}" --pattern 's315-cheaper-cheaper.zip' --dir /tmp/s315 --clobber
+          ls -lh /tmp/s315/s315-cheaper-cheaper.zip
+
+      - name: Sync main before unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+
+      - name: Unzip and verify 144 JPG
+        run: |
+          mkdir -p /tmp/s315-unz g2-cheaper-cheaper
+          unzip -o /tmp/s315/s315-cheaper-cheaper.zip -d /tmp/s315-unz
+          src_count=$(find /tmp/s315-unz -type f -name 's315-cheaper-cheaper-*.jpg' | wc -l)
+          echo "extracted s315-cheaper-cheaper-*.jpg: $src_count"
+          test "$src_count" -eq 144
+          find /tmp/s315-unz -type f -name 's315-cheaper-cheaper-*.jpg' -exec cp -f {} g2-cheaper-cheaper/ \;
+          count=$(find g2-cheaper-cheaper -maxdepth 1 -type f -name 's315-cheaper-cheaper-*.jpg' | wc -l)
+          echo "g2-cheaper-cheaper/s315-cheaper-cheaper-*.jpg: $count"
+          test "$count" -eq 144
+          ls g2-cheaper-cheaper/s315-cheaper-cheaper-*.jpg | head
+
+      - name: Commit
+        run: |
+          git add g2-cheaper-cheaper/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Add s315 cheaper-cheaper images (144 JPG)"
+          fi
+          git log -1 --oneline
+
+      - name: Push with retry
+        run: |
+          for i in 1 2 3 4 5; do
+            echo "Push attempt $i/5"
+            git pull --rebase origin main
+            if git push origin HEAD:main; then
+              echo "Push succeeded on attempt $i"
+              exit 0
+            fi
+            echo "Push failed on attempt $i"
+            sleep $((i * 5))
+          done
+          echo "Push failed after 5 attempts"
+          exit 1
