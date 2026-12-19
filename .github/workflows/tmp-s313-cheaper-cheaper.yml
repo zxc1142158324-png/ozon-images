@@ -1,0 +1,57 @@
+name: tmp-s313-cheaper-cheaper
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-cheaper-cheaper/
+          sparse-checkout-cone-mode: true
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-s313-cheaper-cheaper --pattern 's313-cheaper-cheaper.zip' --dir /tmp/s313
+      - name: Sync to latest main before unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+      - name: Unzip and verify
+        run: |
+          mkdir -p g2-cheaper-cheaper
+          unzip -o /tmp/s313/s313-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          find g2-cheaper-cheaper -mindepth 2 -type f -name 's313-cheaper-cheaper-*.jpg' -exec mv -f -t g2-cheaper-cheaper/ {} +
+          rm -rf g2-cheaper-cheaper/__MACOSX
+          count=$(find g2-cheaper-cheaper -maxdepth 1 -type f -name 's313-cheaper-cheaper-*.jpg' | wc -l)
+          echo "s313-cheaper-cheaper-*.jpg count: $count"
+          ls g2-cheaper-cheaper/s313-cheaper-cheaper-*.jpg | head -5
+          test "$count" -eq 228
+      - name: Commit and push
+        run: |
+          git add g2-cheaper-cheaper/
+          git status --short | head -20
+          git commit -m "Add s313 cheaper-cheaper images to g2-cheaper-cheaper (228 JPG)"
+          for attempt in 1 2 3 4 5; do
+            echo "Push attempt $attempt"
+            git pull --rebase origin main
+            if git push origin HEAD:main; then
+              echo "Pushed on attempt $attempt"
+              git rev-parse HEAD
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Push failed after 5 attempts" >&2
+          exit 1
