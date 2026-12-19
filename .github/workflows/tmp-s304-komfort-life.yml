@@ -1,0 +1,44 @@
+name: tmp-s304-komfort-life
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s304-komfort-life'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-komfort-life/
+      - name: Download and unzip s304 komfort-life
+        run: |
+          set -e
+          git fetch origin main && git checkout -B main origin/main
+          curl -L -f -o /tmp/s304-komfort-life.zip https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-s304-komfort-life/s304-komfort-life.zip
+          mkdir -p g2-komfort-life
+          unzip -o /tmp/s304-komfort-life.zip -d g2-komfort-life
+          count=$(ls g2-komfort-life/s304-komfort-life-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 60
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-komfort-life/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add s304 komfort-life images (60 JPG)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
