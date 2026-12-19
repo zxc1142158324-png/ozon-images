@@ -1,0 +1,67 @@
+name: tmp-s315-morvn-shop
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tmp-s315-morvn-shop
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main sparse g2-morvn-shop only
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-morvn-shop
+          sparse-checkout-cone-mode: true
+      - name: Fetch latest main before unzip
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s315
+          gh release download tmp-s315-morvn-shop --repo "${{ github.repository }}" --pattern 's315-morvn-shop.zip' --dir /tmp/s315
+          ls -lh /tmp/s315/s315-morvn-shop.zip
+          unzip -l /tmp/s315/s315-morvn-shop.zip | head -n 20
+      - name: Unzip into g2-morvn-shop and verify 144 JPG
+        run: |
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/s315/s315-morvn-shop.zip -d g2-morvn-shop
+          count="$(find g2-morvn-shop -maxdepth 1 -type f -name 's315-morvn-shop-*.jpg' | wc -l)"
+          echo "s315-morvn-shop-*.jpg count: $count"
+          find g2-morvn-shop -maxdepth 1 -type f -name 's315-morvn-shop-*.jpg' | sort | head
+          test "$count" -eq 144
+      - name: Commit and push with retry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-morvn-shop
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add s315 morvn-shop images (144 JPG)"
+          for attempt in 1 2 3 4 5; do
+            echo "Push attempt $attempt/5"
+            git pull --rebase origin main
+            if git push origin HEAD:main; then
+              echo "Push succeeded on attempt $attempt"
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "Push failed after 5 attempts"
+          exit 1
