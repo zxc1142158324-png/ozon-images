@@ -1,0 +1,59 @@
+name: tmp-s303-komfort-life
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s303-komfort-life'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main (sparse)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-komfort-life/
+          fetch-depth: 0
+
+      - name: Sync to latest main before unzip
+        run: git fetch origin main && git checkout -B main origin/main
+
+      - name: Download release asset and unzip
+        run: |
+          curl -fL "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-s303-komfort-life/s303-komfort-life.zip" -o /tmp/s303-komfort-life.zip
+          mkdir -p g2-komfort-life
+          unzip -o /tmp/s303-komfort-life.zip -d g2-komfort-life/
+
+      - name: Verify image count
+        run: |
+          count=$(ls g2-komfort-life/s303-komfort-life-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 52
+
+      - name: Commit and push with retry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add s303-komfort-life images (52) to g2-komfort-life"
+          for i in 1 2 3 4 5; do
+            echo "Push attempt $i"
+            git pull --rebase origin main || git rebase --abort || true
+            if git push origin main; then
+              echo "Push succeeded on attempt $i"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Push failed after 5 attempts"
+          exit 1
