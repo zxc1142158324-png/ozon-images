@@ -1,0 +1,46 @@
+name: tmp-s304-morvn-shop
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop/
+          sparse-checkout-cone-mode: true
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout -B main origin/main
+          gh release download tmp-s304-morvn-shop --pattern 's304-morvn-shop.zip' --dir /tmp
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/s304-morvn-shop.zip -d g2-morvn-shop
+          count=$(find g2-morvn-shop -maxdepth 1 -type f -name 's304-morvn-shop*.jpg' | wc -l)
+          echo "count=$count"
+          test "$count" -eq 60
+          ls g2-morvn-shop/s304-morvn-shop*.jpg | head -20
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add g2-morvn-shop
+          if git diff --cached --quiet; then echo 'no changes'; exit 0; fi
+          git commit -m 'Add s304-morvn-shop images'
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main || true
+            if git push origin main; then echo pushed; exit 0; fi
+            echo "push failed attempt $i"
+            sleep 5
+          done
+          exit 1
