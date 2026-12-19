@@ -1,0 +1,56 @@
+name: tmp-s301-the-morvn
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+jobs:
+  upload:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s301-the-morvn'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-the-morvn/
+      - name: Download, unzip, verify and push s301 the-morvn images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          mkdir -p g2-the-morvn /tmp/s301-the-morvn
+          gh release download tmp-s301-the-morvn --pattern "s301-the-morvn.zip" --dir /tmp/s301-the-morvn
+          unzip -o /tmp/s301-the-morvn/s301-the-morvn.zip -d g2-the-morvn
+          count=$(ls g2-the-morvn/s301-the-morvn-*.jpg | wc -l)
+          echo "count=$count"
+          ls g2-the-morvn/s301-the-morvn-*.jpg
+          test "$count" -eq 126
+          git add g2-the-morvn
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+            git rev-parse HEAD
+            exit 0
+          fi
+          git commit -m "Add s301 the-morvn images to g2-the-morvn (126 JPG)"
+          for attempt in 1 2 3 4 5; do
+            echo "push attempt $attempt"
+            if git pull --rebase origin main && git push origin main; then
+              echo "pushed $(git rev-parse HEAD)"
+              break
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "push failed after 5 attempts"
+              exit 1
+            fi
+            sleep 10
+          done
+          git rev-parse HEAD
