@@ -1,0 +1,50 @@
+name: tmp-s314-jacky-mart
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+concurrency:
+  group: tmp-s314-jacky-mart
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-jacky-mart/
+      - name: Sync, unzip, verify, commit and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p /tmp/s314/extract g2-jacky-mart
+          gh release download tmp-s314-jacky-mart --repo "$GITHUB_REPOSITORY" --pattern 's314-jacky-mart.zip' --dir /tmp/s314 --clobber
+          unzip -o /tmp/s314/s314-jacky-mart.zip -d /tmp/s314/extract
+          count=$(find /tmp/s314/extract -type f -name 's314-jacky-mart-*.jpg' | wc -l)
+          echo "extracted s314-jacky-mart-*.jpg count=$count"
+          test "$count" -eq 140
+          find /tmp/s314/extract -type f -name 's314-jacky-mart-*.jpg' -exec cp -f {} g2-jacky-mart/ \;
+          dest=$(find g2-jacky-mart -maxdepth 1 -type f -name 's314-jacky-mart-*.jpg' | wc -l)
+          echo "destination s314-jacky-mart-*.jpg count=$dest"
+          test "$dest" -eq 140
+          git add -- 'g2-jacky-mart/s314-jacky-mart-*.jpg'
+          git commit -m "Add s314 jacky-mart images (140 JPG)"
+          for i in 1 2 3 4 5; do
+            echo "push attempt $i"
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "push succeeded on attempt $i"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
