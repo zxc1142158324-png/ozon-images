@@ -1,0 +1,64 @@
+name: tmp-s315-the-morvn
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+concurrency:
+  group: tmp-s315-the-morvn
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s315-the-morvn'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-the-morvn/
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dl
+          gh release download tmp-s315-the-morvn --pattern 's315-the-morvn.zip' --dir /tmp/dl --clobber
+          ls -lh /tmp/dl/s315-the-morvn.zip
+      - name: Unzip verify commit push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          rm -rf /tmp/unzipped
+          mkdir -p /tmp/unzipped g2-the-morvn
+          unzip -o /tmp/dl/s315-the-morvn.zip -d /tmp/unzipped
+          count=$(find /tmp/unzipped -type f -name 's315-the-morvn-*.jpg' | wc -l)
+          echo "zip jpg count=$count"
+          test "$count" -eq 144
+          find /tmp/unzipped -type f -name 's315-the-morvn-*.jpg' -exec cp -f {} g2-the-morvn/ \;
+          count2=$(find g2-the-morvn -maxdepth 1 -type f -name 's315-the-morvn-*.jpg' | wc -l)
+          echo "dest jpg count=$count2"
+          test "$count2" -eq 144
+          ls g2-the-morvn/s315-the-morvn-*.jpg | head
+          git add --sparse -- g2-the-morvn
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Add s315 the-morvn images (144 JPG)"
+          fi
+          for attempt in 1 2 3 4 5; do
+            echo "push attempt $attempt"
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "pushed"
+              git rev-parse HEAD
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
