@@ -1,0 +1,46 @@
+name: tmp-s303-cheaper-cheaper
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-cheaper-cheaper/
+          sparse-checkout-cone-mode: true
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s303-cheaper-cheaper --repo ${{ github.repository }} --pattern 's303-cheaper-cheaper.zip' --clobber
+      - name: Unzip and verify
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p g2-cheaper-cheaper
+          rm -rf /tmp/s303-cheaper-cheaper && mkdir -p /tmp/s303-cheaper-cheaper
+          unzip -o s303-cheaper-cheaper.zip -d /tmp/s303-cheaper-cheaper
+          find /tmp/s303-cheaper-cheaper -type f -name 's303-cheaper-cheaper-*.jpg' -exec cp -f {} g2-cheaper-cheaper/ \;
+          count=$(find g2-cheaper-cheaper -maxdepth 1 -type f -name 's303-cheaper-cheaper-*.jpg' | wc -l)
+          echo "count=$count"
+          test "$count" -eq 52
+      - name: Commit and push
+        run: |
+          git config user.name 'hyj19970101-ai'
+          git config user.email 'hyj19970101-ai@users.noreply.github.com'
+          git add g2-cheaper-cheaper/s303-cheaper-cheaper-*.jpg
+          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
+          git commit -m 'Add s303 cheaper-cheaper images (52 JPG)'
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
