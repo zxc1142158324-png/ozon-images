@@ -1,0 +1,59 @@
+name: tmp-s314-komfort-life
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s314-komfort-life'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-komfort-life/
+          sparse-checkout-cone-mode: true
+      - name: Sync to latest main before unzip
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/s314-komfort-life g2-komfort-life
+          gh release download tmp-s314-komfort-life --repo "$GITHUB_REPOSITORY" --pattern 's314-komfort-life.zip' --dir /tmp/s314-komfort-life
+          unzip -o /tmp/s314-komfort-life/s314-komfort-life.zip -d g2-komfort-life/
+      - name: Verify JPG count
+        run: |
+          count=$(find g2-komfort-life -maxdepth 1 -type f -name 's314-komfort-life-*.jpg' | wc -l)
+          echo "s314-komfort-life JPG count: $count"
+          test "$count" -eq 140
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life/s314-komfort-life-*.jpg
+          if git diff --cached --quiet; then
+            echo "No changes to commit; images already present."
+            exit 0
+          fi
+          git commit -m "Add s314 komfort-life images (140 JPG)"
+          for attempt in 1 2 3 4 5; do
+            echo "Push attempt $attempt of 5"
+            if ! git pull --rebase origin main; then
+              git rebase --abort || true
+              sleep $((attempt * 5))
+              continue
+            fi
+            if git push origin HEAD:main; then
+              echo "Pushed on attempt $attempt"
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "Push failed after 5 attempts" >&2
+          exit 1
