@@ -1,0 +1,57 @@
+name: tmp-s313-novus
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-novus/
+          sparse-checkout-cone-mode: true
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-s313-novus --pattern 's313-novus.zip' --dir /tmp/s313
+      - name: Sync to latest main before unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+      - name: Unzip and verify
+        run: |
+          mkdir -p g2-novus
+          unzip -o /tmp/s313/s313-novus.zip -d g2-novus/
+          find g2-novus -mindepth 2 -type f -name 's313-novus-*.jpg' -exec mv -f -t g2-novus/ {} +
+          rm -rf g2-novus/__MACOSX
+          count=$(find g2-novus -maxdepth 1 -type f -name 's313-novus-*.jpg' | wc -l)
+          echo "s313-novus-*.jpg count: $count"
+          ls g2-novus/s313-novus-*.jpg | head -5
+          test "$count" -eq 228
+      - name: Commit and push
+        run: |
+          git add g2-novus/
+          git status --short | head -20
+          git commit -m "Add s313 novus images to g2-novus (228 JPG)"
+          for attempt in 1 2 3 4 5; do
+            echo "Push attempt $attempt"
+            git pull --rebase origin main
+            if git push origin HEAD:main; then
+              echo "Pushed on attempt $attempt"
+              git rev-parse HEAD
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Push failed after 5 attempts" >&2
+          exit 1
