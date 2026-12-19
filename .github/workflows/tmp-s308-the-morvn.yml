@@ -1,0 +1,57 @@
+name: tmp-s308-the-morvn
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-the-morvn
+          sparse-checkout-cone-mode: true
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-s308-the-morvn --pattern "s308-the-morvn.zip" --dir /tmp --clobber
+      - name: Refresh main before unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+      - name: Unzip and verify
+        run: |
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/s308-the-morvn.zip -d g2-the-morvn/
+          count=$(find g2-the-morvn -maxdepth 1 -name 's308-the-morvn-*.jpg' | wc -l)
+          echo "count=$count"
+          ls -l g2-the-morvn/s308-the-morvn-*.jpg
+          test "$count" -eq 8
+      - name: Commit
+        run: |
+          git add g2-the-morvn/s308-the-morvn-*.jpg
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Add s308-the-morvn images"
+          fi
+      - name: Push with retry
+        run: |
+          for i in 1 2 3 4 5; do
+            echo "Push attempt $i/5"
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "Push succeeded on attempt $i"
+              exit 0
+            fi
+            sleep $((i * 5))
+          done
+          echo "Push failed after 5 attempts"
+          exit 1
