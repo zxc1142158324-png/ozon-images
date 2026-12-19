@@ -1,0 +1,55 @@
+name: tmp-s306-jacky-mart
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-s306-jacky-mart'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-jacky-mart only
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-jacky-mart
+          fetch-depth: 0
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-s306-jacky-mart --pattern 's306-jacky-mart.zip' --dir /tmp
+          ls -l /tmp/s306-jacky-mart.zip
+      - name: Sync latest main before unzip
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+      - name: Unzip into g2-jacky-mart
+        run: |
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/s306-jacky-mart.zip -d g2-jacky-mart
+      - name: Verify file count
+        run: |
+          count=$(ls g2-jacky-mart/s306-jacky-mart-*.jpg | wc -l)
+          echo "count=$count"
+          test "$count" -eq 144
+          ls g2-jacky-mart/s306-jacky-mart-*.jpg | head
+          ls g2-jacky-mart/s306-jacky-mart-*.jpg | tail
+      - name: Commit and push
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add g2-jacky-mart/s306-jacky-mart-*.jpg
+          git status --short
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Add s306 jacky-mart images"
+          for attempt in 1 2 3 4 5; do
+            echo "push attempt $attempt"
+            if git pull --rebase origin main && git push origin main; then exit 0; fi
+            git rebase --abort || true
+            sleep 10
+          done
+          exit 1
