@@ -1,0 +1,57 @@
+name: tmp-s309-the-morvn
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-the-morvn/
+      - name: Download release asset and commit images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "release" ] && [ "$RELEASE_TAG" != "tmp-s309-the-morvn" ]; then
+            echo "Ignoring release $RELEASE_TAG"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh release download tmp-s309-the-morvn --pattern 's309-the-morvn.zip' --dir /tmp/s309 --clobber
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p /tmp/s309-extract g2-the-morvn
+          unzip -q -o /tmp/s309/s309-the-morvn.zip -d /tmp/s309-extract
+          find /tmp/s309-extract -type f -name 's309-the-morvn-*.jpg' -exec cp -f {} g2-the-morvn/ \;
+          extracted=$(find /tmp/s309-extract -type f -name 's309-the-morvn-*.jpg' | wc -l)
+          count=$(find g2-the-morvn -maxdepth 1 -type f -name 's309-the-morvn-*.jpg' | wc -l)
+          echo "extracted=$extracted final=$count"
+          test "$extracted" -eq 168
+          test "$count" -eq 168
+          git add g2-the-morvn
+          if git diff --cached --quiet; then
+            echo "Images already committed; nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add s309 the-morvn images to g2-the-morvn (168 JPG)"
+          for attempt in 1 2 3 4 5; do
+            echo "push attempt $attempt"
+            git pull --rebase origin main
+            if git push origin HEAD:main; then
+              echo "push succeeded on attempt $attempt"
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "push failed after 5 attempts"
+          exit 1
