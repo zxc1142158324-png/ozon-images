@@ -1,0 +1,60 @@
+name: tmp-batch23-final2-morvn-shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout g2-morvn-shop only
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop
+          fetch-depth: 0
+      - name: Download release asset and verify MD5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tmp-batch23-final2-morvn-shop --pattern 'batch23-hero-final2-morvn-shop.zip' --dir /tmp
+          ls -l /tmp/batch23-hero-final2-morvn-shop.zip
+          echo "af525597770b48030753edf250329bde  /tmp/batch23-hero-final2-morvn-shop.zip" | md5sum -c -
+          unzip -Z1 /tmp/batch23-hero-final2-morvn-shop.zip | head -20
+          echo "zip hero-final2 entries: $(unzip -Z1 /tmp/batch23-hero-final2-morvn-shop.zip | grep -c -- '-hero-final2-' || true)"
+      - name: Unzip into g2-morvn-shop and verify count
+        run: |
+          git checkout -B main origin/main
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/batch23-hero-final2-morvn-shop.zip -d g2-morvn-shop
+          if [ -d g2-morvn-shop/g2-morvn-shop ]; then
+            cp -a g2-morvn-shop/g2-morvn-shop/. g2-morvn-shop/
+            rm -rf g2-morvn-shop/g2-morvn-shop
+          fi
+          count=$(find g2-morvn-shop -maxdepth 1 -type f -name '*-hero-final2-*' | wc -l)
+          echo "g2-morvn-shop hero-final2 count: $count"
+          ls g2-morvn-shop/*-hero-final2-* | head -20
+          test "$count" -eq 362
+      - name: Commit and push with pull --rebase retries
+        run: |
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git add 'g2-morvn-shop/*-hero-final2-*'
+          git diff --cached --stat | tail -20
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add batch23 morvn shop hero-final2 images"
+          git log -1 --oneline
+          for attempt in 1 2 3 4 5; do
+            if git push origin main; then
+              echo "Push succeeded on attempt $attempt"
+              exit 0
+            fi
+            echo "Push failed on attempt $attempt; pulling --rebase and retrying"
+            sleep 10
+            git pull --rebase origin main
+          done
+          git push origin main
