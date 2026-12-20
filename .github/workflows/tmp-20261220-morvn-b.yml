@@ -1,0 +1,65 @@
+name: tmp-20261220-morvn-b
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'tmp-20261220-morvn-b'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main sparse g2-morvn-shop
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-morvn-shop/
+          sparse-checkout-cone-mode: true
+      - name: Sync main before unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git branch --set-upstream-to=origin/main main || true
+          git pull --rebase origin main
+      - name: Download release asset and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p g2-morvn-shop
+          gh release download tmp-20261220-morvn-b --repo zxc1142158324-png/ozon-images --pattern 'tmp-20261220-morvn-b.zip' --dir /tmp --clobber
+          unzip -o /tmp/tmp-20261220-morvn-b.zip -d g2-morvn-shop/
+      - name: Verify counts
+        run: |
+          c312=$(find g2-morvn-shop -maxdepth 1 -name 's312-morvn-shop-*.jpg' | wc -l)
+          c313=$(find g2-morvn-shop -maxdepth 1 -name 's313-morvn-shop-*.jpg' | wc -l)
+          c314=$(find g2-morvn-shop -maxdepth 1 -name 's314-morvn-shop-*.jpg' | wc -l)
+          echo "s312=$c312 s313=$c313 s314=$c314"
+          test "$c312" -eq 100
+          test "$c313" -eq 228
+          test "$c314" -eq 140
+      - name: Commit and push with retry
+        run: |
+          git add g2-morvn-shop/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add morvn shop images tmp-20261220-morvn-b"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "Push succeeded on attempt $i"
+              exit 0
+            fi
+            echo "Push attempt $i failed, retrying"
+            sleep 5
+          done
+          echo "Push failed after 5 attempts"
+          exit 1
