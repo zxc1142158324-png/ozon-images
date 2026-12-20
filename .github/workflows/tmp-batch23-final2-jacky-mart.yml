@@ -1,0 +1,62 @@
+name: tmp-batch23-final2-jacky-mart
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/tmp-batch23-final2-jacky-mart.yml"
+permissions:
+  contents: write
+concurrency:
+  group: tmp-batch23-final2-jacky-mart
+  cancel-in-progress: false
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-jacky-mart
+            .github/workflows
+      - name: Download verify unzip push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          git checkout -B main
+          mkdir -p /tmp/dl /tmp/unz
+          gh release download tmp-batch23-final2-jacky-mart --pattern "batch23-hero-final2-jacky-mart.zip" --dir /tmp/dl
+          echo "be8d3f641f706d931f3fd00bee5986b7  /tmp/dl/batch23-hero-final2-jacky-mart.zip" | md5sum -c -
+          unzip -q /tmp/dl/batch23-hero-final2-jacky-mart.zip -d /tmp/unz
+          find /tmp/unz -type d -name "__MACOSX" -prune -exec rm -rf {} +
+          find /tmp/unz -type f -name ".DS_Store" -delete
+          find /tmp/unz -type f | head -n 20
+          zip_count=$(find /tmp/unz -type f -name "*-hero-final2-*" | wc -l)
+          echo "zip hero-final2 count=$zip_count"
+          test "$zip_count" -eq 362
+          src=$(find /tmp/unz -maxdepth 3 -type d -name "g2-jacky-mart" | head -n 1)
+          mkdir -p g2-jacky-mart
+          if [ -n "$src" ]; then cp -a "$src"/. g2-jacky-mart/; else cp -a /tmp/unz/. g2-jacky-mart/; fi
+          count=$(find g2-jacky-mart -type f -name "*-hero-final2-*" | wc -l)
+          echo "g2-jacky-mart hero-final2 count=$count"
+          test "$count" -eq 362
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/tmp-batch23-final2-jacky-mart.yml
+          git add g2-jacky-mart .github/workflows/tmp-batch23-final2-jacky-mart.yml
+          git status --short | head -n 400
+          git diff --cached --stat | tail -n 5
+          git commit -m "Add batch23 hero final2 jacky-mart images (362)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then break; fi
+            if [ "$i" -eq 5 ]; then exit 1; fi
+            sleep 10
+          done
+          echo "pushed $(git rev-parse HEAD)"
+          echo "tracked hero-final2 count=$(git ls-files g2-jacky-mart | grep -c "hero-final2" || true)"
+      - name: Cleanup release and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete tmp-batch23-final2-jacky-mart --yes --cleanup-tag
