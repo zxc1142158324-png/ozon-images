@@ -1,0 +1,70 @@
+name: tmp-batch23-final2-novus
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tmp-batch23-final2-novus
+  cancel-in-progress: false
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-novus
+          sparse-checkout-cone-mode: true
+      - name: Download, verify MD5 and unpack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-batch23-final2-novus --pattern 'batch23-hero-final2-novus.zip' --dir /tmp/dl
+          echo "99ed3f2b1739c917bfc26e4475620d59  /tmp/dl/batch23-hero-final2-novus.zip" | md5sum -c -
+          unzip -Z1 /tmp/dl/batch23-hero-final2-novus.zip > /tmp/list.txt
+          echo "zip entries: $(wc -l < /tmp/list.txt)"
+          head -n 20 /tmp/list.txt
+          count=$(grep -E '(^|/)[^/]*-hero-final2-[^/]*$' /tmp/list.txt | wc -l | tr -d ' ')
+          echo "zip *-hero-final2-* count=$count"
+          test "$count" = "362"
+          dup=$(grep -E '(^|/)[^/]*-hero-final2-[^/]*$' /tmp/list.txt | sed 's#.*/##' | sort | uniq -d | wc -l | tr -d ' ')
+          echo "duplicate basenames=$dup"
+          test "$dup" = "0"
+          echo "existing g2-novus *-hero-final2-* count=$(find g2-novus -maxdepth 1 -type f -name '*-hero-final2-*' 2>/dev/null | wc -l | tr -d ' ')"
+          git checkout -B main
+          git branch --set-upstream-to=origin/main main || true
+          mkdir -p /tmp/unpacked g2-novus
+          unzip -o -q /tmp/dl/batch23-hero-final2-novus.zip -d /tmp/unpacked
+          find /tmp/unpacked -type f -name '*-hero-final2-*' -exec cp -a -t g2-novus/ {} +
+          count2=$(find g2-novus -maxdepth 1 -type f -name '*-hero-final2-*' | wc -l | tr -d ' ')
+          echo "g2-novus *-hero-final2-* count=$count2"
+          test "$count2" = "362"
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-novus
+          echo "staged files: $(git diff --cached --name-only | wc -l | tr -d ' ')"
+          git diff --cached --name-only | head -n 20
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add batch23 hero-final2 novus images (362)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            count2=$(find g2-novus -maxdepth 1 -type f -name '*-hero-final2-*' | wc -l | tr -d ' ')
+            echo "after pull --rebase g2-novus *-hero-final2-* count=$count2"
+            test "$count2" = "362"
+            if git push origin main; then
+              echo "pushed $(git rev-parse HEAD)"
+              exit 0
+            fi
+            echo "push attempt $i failed, retrying"
+            sleep 5
+          done
+          exit 1
