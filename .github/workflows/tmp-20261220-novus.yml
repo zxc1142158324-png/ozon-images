@@ -1,0 +1,69 @@
+name: tmp-20261220-novus
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main (sparse g2-novus only)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-novus
+          sparse-checkout-cone-mode: true
+
+      - name: Sync with latest main before unzip
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          git pull --rebase origin main
+
+      - name: Download Release asset and unzip to g2-novus
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/novus-asset g2-novus
+          gh release download tmp-20261220-novus --repo "$GITHUB_REPOSITORY" --pattern 'tmp-20261220-novus.zip' --dir /tmp/novus-asset
+          unzip -o /tmp/novus-asset/tmp-20261220-novus.zip -d g2-novus
+
+      - name: Verify image counts
+        run: |
+          c302=$(find g2-novus -maxdepth 1 -type f -name 's302-novus-*.jpg' | wc -l)
+          c307=$(find g2-novus -maxdepth 1 -type f -name 's307-novus-*.jpg' | wc -l)
+          c311=$(find g2-novus -maxdepth 1 -type f -name 's311-novus-*.jpg' | wc -l)
+          echo "s302-novus-*.jpg=$c302 (expected 253)"
+          echo "s307-novus-*.jpg=$c307 (expected 220)"
+          echo "s311-novus-*.jpg=$c311 (expected 88)"
+          test "$c302" -eq 253
+          test "$c307" -eq 220
+          test "$c311" -eq 88
+
+      - name: Commit and push with retries
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add g2-novus
+          if git diff --cached --quiet; then
+            echo 'No changes to commit.'
+            exit 0
+          fi
+          git commit -m 'Add novus images from tmp-20261220-novus'
+          for attempt in 1 2 3 4 5; do
+            echo "Push attempt $attempt of 5"
+            git pull --rebase origin main
+            if git push origin main; then
+              echo 'Push succeeded.'
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'Push failed after 5 attempts.'
+          exit 1
