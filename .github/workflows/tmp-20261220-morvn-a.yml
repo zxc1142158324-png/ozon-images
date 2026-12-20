@@ -1,0 +1,55 @@
+name: tmp-20261220-morvn-a
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-morvn-shop/
+      - name: Download release asset and commit images
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git pull --rebase origin main
+          mkdir -p g2-morvn-shop
+          curl -fL -o /tmp/tmp-20261220-morvn-a.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-20261220-morvn-a/tmp-20261220-morvn-a.zip"
+          rm -f g2-morvn-shop/s301-morvn-shop-*.jpg g2-morvn-shop/s306-morvn-shop-*.jpg g2-morvn-shop/s309-morvn-shop-*.jpg
+          unzip -o /tmp/tmp-20261220-morvn-a.zip -d g2-morvn-shop/
+          c301=$(find g2-morvn-shop -maxdepth 1 -type f -name 's301-morvn-shop-*.jpg' | wc -l)
+          c306=$(find g2-morvn-shop -maxdepth 1 -type f -name 's306-morvn-shop-*.jpg' | wc -l)
+          c309=$(find g2-morvn-shop -maxdepth 1 -type f -name 's309-morvn-shop-*.jpg' | wc -l)
+          echo "s301=$c301 s306=$c306 s309=$c309"
+          test "$c301" -eq 126
+          test "$c306" -eq 144
+          test "$c309" -eq 168
+          git add g2-morvn-shop/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add morvn images tmp-20261220-morvn-a"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "Push succeeded on attempt $i"
+              exit 0
+            fi
+            echo "Push attempt $i failed"
+            sleep $((i * 5))
+          done
+          echo "Push failed after 5 attempts"
+          exit 1
