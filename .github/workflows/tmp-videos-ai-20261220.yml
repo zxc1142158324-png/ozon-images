@@ -1,0 +1,52 @@
+name: tmp-videos-ai-20261220
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main sparse videos
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            videos/
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download tmp-videos-ai-20261220 --repo zxc1142158324-png/ozon-images --pattern videos-ai-20261220.zip --dir "$RUNNER_TEMP"
+      - name: Verify MD5
+        run: |
+          cd "$RUNNER_TEMP"
+          echo "2ab3a1abc5aec71cef5cc2a446e2c830  videos-ai-20261220.zip" | md5sum -c -
+      - name: Checkout main branch
+        run: git checkout -B main
+      - name: Unzip to videos
+        run: |
+          mkdir -p videos
+          unzip -o "$RUNNER_TEMP/videos-ai-20261220.zip" -d videos
+      - name: Verify four mp4 files
+        run: |
+          unzip -Z1 "$RUNNER_TEMP/videos-ai-20261220.zip" | grep -E '\.mp4$' | sort > "$RUNNER_TEMP/mp4-list.txt"
+          cat "$RUNNER_TEMP/mp4-list.txt"
+          count=$(wc -l < "$RUNNER_TEMP/mp4-list.txt" | tr -d ' ')
+          echo "mp4 count $count"
+          test "$count" -eq 4
+          while IFS= read -r f; do test -f "videos/$f"; echo "OK videos/$f"; done < "$RUNNER_TEMP/mp4-list.txt"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          while IFS= read -r f; do git add -- "videos/$f"; done < "$RUNNER_TEMP/mp4-list.txt"
+          git status --short
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add videos-ai-20261220 videos"
+          for attempt in 1 2 3; do
+            if git push origin main; then echo "Push succeeded"; exit 0; fi
+            echo "Push failed attempt $attempt"
+            git pull --rebase origin main
+          done
+          git push origin main
