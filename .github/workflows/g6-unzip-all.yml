@@ -31,7 +31,7 @@ jobs:
           n=0
           for z in /tmp/assets/*.zip; do
             base=$(basename "$z")
-            serial=$(echo "$base" | sed -nE 's/^(hero|detail|reserve)([0-9]+).*/\2/p')
+            serial=$(echo "$base" | sed -nE 's/^(hero|detail|reserve|rating)([0-9]+).*/\2/p')
             if [ -z "$serial" ]; then echo "SKIP no serial: $base"; continue; fi
             dir=""
             for kv in $MAP; do
