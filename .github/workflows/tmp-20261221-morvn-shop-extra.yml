@@ -1,0 +1,53 @@
+name: tmp-20261221-morvn-shop-extra
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-morvn-shop/
+      - name: Download release asset, unzip, verify, commit and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git pull --rebase origin main
+          gh release download tmp-20261221-morvn-shop-extra --repo zxc1142158324-png/ozon-images --pattern "tmp-20261221-morvn-shop-extra.zip" --dir /tmp/release-asset --clobber
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/release-asset/tmp-20261221-morvn-shop-extra.zip -d g2-morvn-shop/
+          c307=$(ls g2-morvn-shop/s307-morvn-shop-*.jpg | wc -l)
+          c311=$(ls g2-morvn-shop/s311-morvn-shop-*.jpg | wc -l)
+          echo "s307-morvn-shop count: $c307"
+          echo "s311-morvn-shop count: $c311"
+          test "$c307" -eq 220
+          test "$c311" -eq 88
+          git add g2-morvn-shop/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add morvn-shop extra images s307 and s311"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            git pull --rebase origin main
+            if git push origin main; then
+              echo "Push succeeded on attempt $i"
+              exit 0
+            fi
+            echo "Push attempt $i failed, retrying"
+            sleep $((i * 5))
+          done
+          echo "Push failed after retries"
+          exit 1
