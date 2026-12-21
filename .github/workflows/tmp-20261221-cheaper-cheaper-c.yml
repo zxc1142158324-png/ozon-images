@@ -1,0 +1,50 @@
+name: tmp-20261221-cheaper-cheaper-c
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-cheaper-cheaper
+      - name: Download, unzip, verify and commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B main
+          mkdir -p /tmp/pkg /tmp/stage g2-cheaper-cheaper
+          gh release download tmp-20261221-cheaper-cheaper-c --repo zxc1142158324-png/ozon-images --pattern 'tmp-20261221-cheaper-cheaper-c.zip' --dir /tmp/pkg
+          unzip -q -o /tmp/pkg/tmp-20261221-cheaper-cheaper-c.zip -d /tmp/stage
+          if [ -d /tmp/stage/g2-cheaper-cheaper ]; then
+            cp -a /tmp/stage/g2-cheaper-cheaper/. g2-cheaper-cheaper/
+          else
+            cp -a /tmp/stage/. g2-cheaper-cheaper/
+          fi
+          c326=$(find g2-cheaper-cheaper -type f -name 's326-cheaper-cheaper-*.jpg' | wc -l)
+          c319=$(find g2-cheaper-cheaper -type f -name 's319-cheaper-cheaper-*.jpg' | wc -l)
+          c322=$(find g2-cheaper-cheaper -type f -name 's322-cheaper-cheaper-*.jpg' | wc -l)
+          echo "s326-cheaper-cheaper-*.jpg=$c326"
+          echo "s319-cheaper-cheaper-*.jpg=$c319"
+          echo "s322-cheaper-cheaper-*.jpg=$c322"
+          test "$c326" -eq 182
+          test "$c319" -eq 54
+          test "$c322" -eq 22
+          git add g2-cheaper-cheaper
+          git commit -m "Add g2-cheaper-cheaper images (tmp-20261221-cheaper-cheaper-c)"
+          for attempt in 1 2 3 4 5; do
+            echo "push attempt $attempt"
+            if git pull --rebase origin main && git push origin main; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
