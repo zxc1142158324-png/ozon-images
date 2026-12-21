@@ -1,0 +1,29 @@
+name: tmp-batch6-final2-komfort-life
+on: [push]
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-komfort-life/
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git checkout -B main
+          gh release download tmp-batch6-final2-komfort-life --pattern 'batch6-hero-final2-komfort-life.zip'
+          echo "80f5bd2164b895b5926d1de03116cea5  batch6-hero-final2-komfort-life.zip" | md5sum -c -
+          unzip -o batch6-hero-final2-komfort-life.zip -d g2-komfort-life/
+          rm batch6-hero-final2-komfort-life.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add g2-komfort-life
+          git diff --cached --name-only | grep -c -- '-hero-final2-' | grep -qx 148
+          git commit -m 'batch6 final2 komfort-life'
+          git pull --rebase origin main
+          git push
