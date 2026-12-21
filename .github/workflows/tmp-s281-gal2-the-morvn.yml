@@ -1,0 +1,53 @@
+name: tmp-s281-gal2-the-morvn
+on:
+  push:
+    paths: [".github/workflows/tmp-s281-gal2-the-morvn.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-the-morvn/
+            .github/workflows/tmp-s281-gal2-the-morvn.yml
+          sparse-checkout-cone-mode: false
+      - name: Download, verify, extract and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fL -o /tmp/pkg.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-s281-gal2-the-morvn/s281-the-morvn-gal2.zip"
+          unzip -l /tmp/pkg.zip
+          count="$(unzip -Z1 /tmp/pkg.zip | grep -vc '/$' || true)"
+          echo "files in zip: $count"
+          test "$count" -eq 3
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/pkg.zip -d g2-the-morvn
+          unzip -Z1 /tmp/pkg.zip > /tmp/list.txt
+          while IFS= read -r f; do
+            case "$f" in */) continue ;; /*|../*|*/../*) echo "unsafe path: $f"; exit 1 ;; esac
+            test -s "g2-the-morvn/$f"
+            ls -l "g2-the-morvn/$f"
+          done < /tmp/list.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn
+          git status --porcelain
+          staged="$(git diff --cached --name-only -- g2-the-morvn | wc -l)"
+          echo "staged target files: $staged"
+          test "$staged" -eq 3
+          git rm .github/workflows/tmp-s281-gal2-the-morvn.yml
+          git commit -m "Add g2-the-morvn s281 gal2 images"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then break; fi
+            if [ "$i" -eq 5 ]; then exit 1; fi
+            sleep 5
+          done
+          echo "pushed commit: $(git rev-parse HEAD)"
+          gh release delete tmp-s281-gal2-the-morvn --yes --cleanup-tag --repo "${{ github.repository }}"
+          echo "cleanup done: workflow removed in commit, release and tag deleted"
