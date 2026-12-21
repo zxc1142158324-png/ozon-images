@@ -1,0 +1,45 @@
+name: tmp-batch5-final2-komfort-life
+on:
+  push:
+    paths: ['.github/workflows/tmp-batch5-final2-komfort-life.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: g2-komfort-life
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/in
+          gh release download tmp-batch5-final2-komfort-life --repo "$GITHUB_REPOSITORY" --pattern 'batch5-hero-final2-komfort-life.zip' --dir /tmp/in
+          echo '2d7d9718176edff2ca44c116c7162642  /tmp/in/batch5-hero-final2-komfort-life.zip' | md5sum -c -
+          count=$(zipinfo -1 /tmp/in/batch5-hero-final2-komfort-life.zip | grep -c hero-final2 || true)
+          echo "zip hero-final2 count=$count"
+          test "$count" = 163
+          git config user.name hyj19970101-ai
+          git config user.email hyj19970101-ai@users.noreply.github.com
+          git checkout -B main
+          mkdir -p g2-komfort-life
+          unzip -o -q /tmp/in/batch5-hero-final2-komfort-life.zip -d g2-komfort-life/
+          found=$(find g2-komfort-life -name '*-hero-final2-*' | wc -l)
+          echo "found=$found"
+          test "$found" -ge 163
+          git add g2-komfort-life
+          staged=$(git diff --cached --name-only | wc -l)
+          echo "staged=$staged"
+          test "$staged" = 163
+          git commit -m 'batch5 hero-final2 komfort-life images'
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+          done
+          git push origin HEAD:main
