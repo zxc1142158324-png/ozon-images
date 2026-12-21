@@ -1,0 +1,41 @@
+name: tmp-gap214-final4-jacky-mart
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            g2-jacky-mart/
+          sparse-checkout-cone-mode: false
+      - name: Download, verify and extract
+        run: |
+          set -euo pipefail
+          gh release download tmp-gap214-final4-jacky-mart --repo "$GITHUB_REPOSITORY" --pattern 'gap214-hero-final4-jacky-mart.zip' --dir /tmp
+          echo "8a2ca69db5372c86ed3ec0b47a2811ab  /tmp/gap214-hero-final4-jacky-mart.zip" | md5sum -c -
+          count=$(unzip -Z1 /tmp/gap214-hero-final4-jacky-mart.zip | grep -vc '/$' || true)
+          echo "zip files: $count"
+          test "$count" -eq 214
+          mkdir -p g2-jacky-mart
+          unzip -o /tmp/gap214-hero-final4-jacky-mart.zip -d g2-jacky-mart/
+          extracted=$(find g2-jacky-mart -type f -name '*-hero-final4-*' | wc -l)
+          echo "hero-final4 files in g2-jacky-mart: $extracted"
+          test "$extracted" -ge 214
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-jacky-mart/
+          staged=$(git diff --cached --name-only | wc -l)
+          echo "staged: $staged"
+          test "$staged" -eq 214
+          git commit -m "Add gap214 hero final4 jacky-mart images"
+          git pull --rebase origin main
+          git push origin main
