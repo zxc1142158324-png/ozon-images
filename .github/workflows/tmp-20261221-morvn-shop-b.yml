@@ -1,0 +1,57 @@
+name: tmp-20261221-morvn-shop-b
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-morvn-shop
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-20261221-morvn-shop-b --repo ${{ github.repository }} --pattern 'tmp-20261221-morvn-shop-b.zip' --dir /tmp
+      - name: Unzip verify commit push
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/tmp-20261221-morvn-shop-b.zip -d g2-morvn-shop
+          check() {
+            expected="$1"
+            pattern="$2"
+            actual=$(find g2-morvn-shop -maxdepth 1 -type f -name "$pattern" | wc -l)
+            echo "$pattern actual=$actual expected=$expected"
+            test "$actual" -eq "$expected"
+          }
+          check 39 's324-morvn-shop-*.jpg'
+          check 40 's317-morvn-shop-*.jpg'
+          check 52 's323-morvn-shop-*.jpg'
+          check 60 's325-morvn-shop-*.jpg'
+          check 42 's327-morvn-shop-*.jpg'
+          check 21 's328-morvn-shop-*.jpg'
+          check 54 's329-morvn-shop-*.jpg'
+          git add g2-morvn-shop
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Add g2-morvn-shop images tmp-20261221-morvn-shop-b"
+          fi
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then
+              exit 0
+            fi
+            echo "Push attempt $i failed, retrying"
+            sleep 10
+          done
+          exit 1
