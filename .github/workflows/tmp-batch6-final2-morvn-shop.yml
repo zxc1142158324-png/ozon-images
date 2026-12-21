@@ -1,0 +1,31 @@
+name: tmp-batch6-final2-morvn-shop
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-morvn-shop/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - run: |
+          gh release download tmp-batch6-final2-morvn-shop --pattern 'batch6-hero-final2-morvn-shop.zip' --dir /tmp
+          echo "f39aeaf4eade4397a47c6b7dea9c11ad  /tmp/batch6-hero-final2-morvn-shop.zip" | md5sum -c -
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/batch6-hero-final2-morvn-shop.zip -d g2-morvn-shop/
+          ls g2-morvn-shop/ | grep -c -- '-hero-final2-' || true
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add g2-morvn-shop/
+          count=$(git diff --cached --name-only | grep -c -- '-hero-final2-' || true)
+          echo "staged=$count"
+          test "$count" -eq 148
+          git checkout -B main
+          git commit -m "batch6 final2 morvn-shop"
+          git pull --rebase origin main
+          git push origin main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
