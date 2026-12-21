@@ -1,0 +1,42 @@
+name: tmp-batch6-final2-cheaper-cheaper
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: |
+            g2-cheaper-cheaper
+          sparse-checkout-cone-mode: true
+      - name: Download, verify and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-batch6-final2-cheaper-cheaper -R zxc1142158324-png/ozon-images -p 'batch6-hero-final2-cheaper-cheaper.zip' -D /tmp/rel
+          echo "4fe8b247d305e10f10ab0b0c8fc2dbc9  /tmp/rel/batch6-hero-final2-cheaper-cheaper.zip" | md5sum -c -
+          count=$(unzip -Z1 /tmp/rel/batch6-hero-final2-cheaper-cheaper.zip | grep -vc '/$' || true)
+          echo "ZIP files: $count"
+          test "$count" -eq 148
+          unzip -q -o /tmp/rel/batch6-hero-final2-cheaper-cheaper.zip -d g2-cheaper-cheaper/
+          found=$(find g2-cheaper-cheaper -type f -name '*hero-final2*' | wc -l)
+          echo "Found hero-final2 files: $found"
+          test "$found" -ge 148
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-cheaper-cheaper
+          staged=$(git diff --cached --name-only | wc -l)
+          echo "Staged files: $staged"
+          test "$staged" -eq 148
+          git commit -m "Add g2-cheaper-cheaper batch6 final2 images"
+          git pull --rebase origin main
+          git push origin HEAD:main
