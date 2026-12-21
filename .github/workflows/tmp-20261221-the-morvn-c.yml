@@ -1,0 +1,53 @@
+name: tmp-20261221-the-morvn-c
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-the-morvn
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download tmp-20261221-the-morvn-c --repo ${{ github.repository }} --pattern 'tmp-20261221-the-morvn-c.zip' --dir "$RUNNER_TEMP"
+      - name: Unpack and verify counts
+        run: |
+          set -euo pipefail
+          git checkout -B main
+          mkdir -p g2-the-morvn
+          unzip -o "$RUNNER_TEMP/tmp-20261221-the-morvn-c.zip" -d g2-the-morvn
+          shopt -s nullglob
+          a=(g2-the-morvn/s326-the-morvn-*.jpg)
+          b=(g2-the-morvn/s319-the-morvn-*.jpg)
+          c=(g2-the-morvn/s322-the-morvn-*.jpg)
+          echo "s326-the-morvn=${#a[@]} s319-the-morvn=${#b[@]} s322-the-morvn=${#c[@]}"
+          test "${#a[@]}" -eq 182
+          test "${#b[@]}" -eq 54
+          test "${#c[@]}" -eq 22
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-the-morvn
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+            exit 0
+          fi
+          git commit -m "Add g2-the-morvn images (tmp-20261221-the-morvn-c)"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            git pull --rebase origin main
+            if git push origin main; then
+              exit 0
+            fi
+            echo "push attempt $i failed; retrying"
+            sleep $((i * 5))
+          done
+          exit 1
