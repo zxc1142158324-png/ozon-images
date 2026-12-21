@@ -1,0 +1,33 @@
+name: tmp-batch4-final2-the-morvn
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout: g2-the-morvn/
+      - name: Import images from release asset
+        run: |
+          set -eux
+          gh release download tmp-batch4-final2-the-morvn --pattern 'batch4-hero-final2-the-morvn.zip' --dir /tmp
+          echo "b6fe3a36dbfe162850e5b4593bcc8ea6  /tmp/batch4-hero-final2-the-morvn.zip" | md5sum -c -
+          count=$(unzip -Z1 /tmp/batch4-hero-final2-the-morvn.zip | grep -c -- '-hero-final2-')
+          echo "hero-final2 files in zip: $count"
+          test "$count" -eq 172
+          git checkout -B main
+          unzip -o /tmp/batch4-hero-final2-the-morvn.zip -d g2-the-morvn
+          find g2-the-morvn -name '*-hero-final2-*' | wc -l
+          git add g2-the-morvn
+          staged=$(git diff --cached --name-only | grep -c -- '-hero-final2-')
+          echo "staged hero-final2 files: $staged"
+          test "$staged" -eq 172
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add batch4 the morvn hero-final2 images'
+          git pull --rebase origin main
+          git push origin main
