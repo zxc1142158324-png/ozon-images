@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           gh release download tmp-gap214-final4-morvn-shop --pattern 'gap214-hero-final4-morvn-shop.zip' --dir .
           echo "020028fe3ebe456700a6a243445c24c0  gap214-hero-final4-morvn-shop.zip" | md5sum -c -
-          count=$(unzip -l gap214-hero-final4-morvn-shop.zip | grep -c -- '-hero-final4-' || true)
+          count=$(unzip -Z1 gap214-hero-final4-morvn-shop.zip | grep -Ec '(^|/)[^/]*-hero-final4-[^/]*$' || true)
           echo "hero-final4 count=$count"
           test "$count" -eq 214
           mkdir -p g2-morvn-shop
