@@ -1,0 +1,33 @@
+name: tmp-batch5-final2-novus
+on:
+  push:
+    paths: ['.github/workflows/tmp-batch5-final2-novus.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: g2-novus
+          fetch-depth: 1
+      - run: |
+          set -eux
+          curl -L --fail -o /tmp/batch5-hero-final2-novus.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-batch5-final2-novus/batch5-hero-final2-novus.zip"
+          echo "0494d147c103250a11b748b740fa2d75  /tmp/batch5-hero-final2-novus.zip" | md5sum -c -
+          unzip -o /tmp/batch5-hero-final2-novus.zip -d g2-novus/
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B main
+          git add g2-novus
+          git diff --cached --stat
+          staged=$(git diff --cached --name-only | wc -l)
+          echo "staged=$staged"
+          test "$staged" -eq 163
+          git commit -m 'batch5 hero-final2 novus images'
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
