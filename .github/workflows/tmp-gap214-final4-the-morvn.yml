@@ -1,0 +1,37 @@
+name: tmp-gap214-final4-the-morvn
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            g2-the-morvn/
+          sparse-checkout-cone-mode: false
+      - name: Download, verify and unpack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-gap214-final4-the-morvn --repo "$GITHUB_REPOSITORY" --pattern 'gap214-hero-final4-the-morvn.zip' --dir /tmp
+          echo "36e5ba44d357832d6b0dd580377de101  /tmp/gap214-hero-final4-the-morvn.zip" | md5sum -c -
+          count=$(unzip -Z1 /tmp/gap214-hero-final4-the-morvn.zip | grep -c -- '-hero-final4-' || true)
+          echo "zip hero-final4 count=$count"
+          test "$count" -eq 214
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/gap214-hero-final4-the-morvn.zip -d g2-the-morvn/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B main
+          git add g2-the-morvn
+          staged=$(git diff --cached --name-only | wc -l)
+          echo "staged=$staged"
+          test "$staged" -eq 214
+          git commit -m "Add gap214 hero-final4 the-morvn images"
+          git pull --rebase origin main
+          git push origin main
