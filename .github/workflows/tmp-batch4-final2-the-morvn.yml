@@ -16,18 +16,26 @@ jobs:
       - name: Import images from release asset
         run: |
           set -eux
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           gh release download tmp-batch4-final2-the-morvn --pattern 'batch4-hero-final2-the-morvn.zip' --dir /tmp
           echo "b6fe3a36dbfe162850e5b4593bcc8ea6  /tmp/batch4-hero-final2-the-morvn.zip" | md5sum -c -
           count=$(unzip -Z1 /tmp/batch4-hero-final2-the-morvn.zip | grep -c -- '-hero-final2-')
           echo "hero-final2 files in zip: $count"
           test "$count" -eq 172
           git checkout -B main
-          unzip -o /tmp/batch4-hero-final2-the-morvn.zip -d g2-the-morvn
-          find g2-the-morvn -name '*-hero-final2-*' | wc -l
+          unzip -o /tmp/batch4-hero-final2-the-morvn.zip -d g2-the-morvn/
+          found=$(find g2-the-morvn -name '*-hero-final2-*' | wc -l)
+          echo "hero-final2 files in g2-the-morvn: $found"
+          test "$found" -eq 172
           git add g2-the-morvn
-          staged=$(git diff --cached --name-only | grep -c -- '-hero-final2-')
+          staged=$(git diff --cached --name-only | grep -c -- '-hero-final2-' || true)
           echo "staged hero-final2 files: $staged"
-          test "$staged" -eq 172
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add batch4 the morvn hero-final2 images'
-          git pull --rebase origin main
-          git push origin main
+          if git diff --cached --quiet; then echo "no changes to commit"; exit 0; fi
+          git commit -m "batch4 hero-final2 the-morvn images"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin main; then exit 0; fi
+            sleep 10
+          done
+          exit 1
