@@ -1,0 +1,18 @@
+name: tmp-20261222-jacky-mart-d
+on: workflow_dispatch
+permissions: {contents: write}
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, sparse-checkout: "g2-jacky-mart", sparse-checkout-cone-mode: false}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          git fetch origin main && git checkout -B main origin/main
+          gh release download tmp-20261222-jacky-mart-d --pattern '*.zip' --dir /tmp/dl
+          mkdir -p g2-jacky-mart && unzip -o /tmp/dl/*.zip -d g2-jacky-mart
+          for p in s331; do echo -n "$p "; ls g2-jacky-mart/$p-jacky-mart-*.jpg | wc -l; done
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-jacky-mart; git commit -m "tmp-20261222-jacky-mart-d images" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase origin main && git push origin main && break || sleep 10; done
