@@ -1,0 +1,41 @@
+name: tmp-batch7-final2-komfort-life
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: |
+            g2-komfort-life
+          sparse-checkout-cone-mode: true
+      - name: Download verify and extract
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-batch7-final2-komfort-life --repo "$GITHUB_REPOSITORY" --pattern 'batch7-hero-final2-komfort-life.zip'
+          echo '467e2540a927271e7757f772b7fbce31  batch7-hero-final2-komfort-life.zip' | md5sum -c -
+          count=$(unzip -Z1 batch7-hero-final2-komfort-life.zip | grep -v '/$' | wc -l)
+          echo "zip files: $count"
+          test "$count" -eq 44
+          mkdir -p g2-komfort-life
+          unzip -o batch7-hero-final2-komfort-life.zip -d g2-komfort-life
+          rm batch7-hero-final2-komfort-life.zip
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name 'hyj19970101-ai'
+          git config user.email 'hyj19970101-ai@users.noreply.github.com'
+          git checkout -B main
+          git add g2-komfort-life
+          git status --short
+          git commit -m 'Add batch7 final2 komfort-life images (44 files)'
+          git pull --rebase origin main
+          git push origin HEAD:main
+          git rev-parse HEAD
