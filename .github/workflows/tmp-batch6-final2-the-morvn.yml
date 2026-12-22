@@ -1,0 +1,44 @@
+name: tmp-batch6-final2-the-morvn
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ozon-images-main
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: |
+            g2-the-morvn
+      - name: Download, verify, unzip and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/import
+          gh release download tmp-batch6-final2-the-morvn --repo "$GITHUB_REPOSITORY" --pattern 'batch6-hero-final2-the-morvn.zip' --dir /tmp/import
+          echo "be86a1e74014556c815f60a39663bd47  /tmp/import/batch6-hero-final2-the-morvn.zip" | md5sum -c -
+          count=$(unzip -Z1 /tmp/import/batch6-hero-final2-the-morvn.zip | grep -vc '/$')
+          echo "ZIP file count: $count"
+          test "$count" -eq 148
+          mkdir -p g2-the-morvn
+          unzip -o /tmp/import/batch6-hero-final2-the-morvn.zip -d g2-the-morvn/
+          git config user.name "hyj19970101-ai"
+          git config user.email "hyj19970101-ai@users.noreply.github.com"
+          git checkout -B main
+          git add g2-the-morvn/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          echo "Staged files:"
+          git diff --cached --name-only | tee /tmp/staged.txt | wc -l
+          git commit -m "Add batch6 final2 the-morvn images (148 files)"
+          git pull --rebase origin main
+          git push origin main
