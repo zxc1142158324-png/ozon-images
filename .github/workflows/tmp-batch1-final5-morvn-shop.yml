@@ -1,0 +1,40 @@
+name: tmp-batch1-final5-morvn-shop
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop/**
+          sparse-checkout-cone-mode: false
+      - name: Download, verify and unzip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          gh release download tmp-batch1-final5-morvn-shop --repo ${{ github.repository }} --pattern 'batch1-hero-final5-morvn-shop.zip' --dir /tmp/dl
+          echo "ee0af8d1520992a9dfeff284f459c3e2  /tmp/dl/batch1-hero-final5-morvn-shop.zip" | md5sum -c -
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p g2-morvn-shop
+          unzip -o /tmp/dl/batch1-hero-final5-morvn-shop.zip -d g2-morvn-shop/
+          count=$(find g2-morvn-shop -type f -name '*-hero-final5-*' | wc -l)
+          echo "count=$count"
+          test "$count" -eq 84
+          find g2-morvn-shop -type f -name '*-hero-final5-*' | sort
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A g2-morvn-shop
+          git commit -m "Add batch1 final5 morvn-shop images" || echo "nothing to commit"
+          success=0
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin main; then success=1; break; fi
+            sleep 5
+          done
+          test "$success" -eq 1
