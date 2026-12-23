@@ -1,0 +1,42 @@
+name: tmp-20261223-novus-g3
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-novus/
+      - name: Download, unzip, verify and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          mkdir -p g2-novus /tmp/extract
+          gh release download tmp-20261223-novus-g3 --pattern 'tmp-20261223-novus-g3.zip' --dir /tmp
+          zip_count=$(unzip -Z1 /tmp/tmp-20261223-novus-g3.zip | grep -v '/$' | wc -l | tr -d ' ')
+          echo "zip files: $zip_count"
+          [ "$zip_count" = "270" ]
+          unzip -o -j /tmp/tmp-20261223-novus-g3.zip -d /tmp/extract
+          extracted=$(find /tmp/extract -maxdepth 1 -type f | wc -l | tr -d ' ')
+          echo "extracted files: $extracted"
+          [ "$extracted" = "$zip_count" ]
+          cp /tmp/extract/* g2-novus/
+          total=$(find g2-novus -maxdepth 1 -name 's344-*.jpg' | wc -l | tr -d ' ')
+          echo "s344 total in g2-novus: $total"
+          [ "$total" = "810" ]
+          git add g2-novus
+          git commit -m "Add novus s344 part3 images ($extracted files, tmp-20261223-novus-g3)"
+          for i in 1 2 3 4 5; do
+            if git push origin main; then exit 0; fi
+            git pull --rebase origin main
+          done
+          exit 1
