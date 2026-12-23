@@ -1,0 +1,49 @@
+name: tmp-20261223-novus-f
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-novus/
+      - name: Download and unzip release asset
+        run: |
+          set -euo pipefail
+          mkdir -p g2-novus
+          curl -fL -o /tmp/tmp-20261223-novus-f.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-20261223-novus-f/tmp-20261223-novus-f.zip"
+          unzip -o -j /tmp/tmp-20261223-novus-f.zip -d g2-novus/
+          c340=$(find g2-novus -maxdepth 1 -type f -name 's340-*.jpg' | wc -l)
+          c330=$(find g2-novus -maxdepth 1 -type f -name 's330-*.jpg' | wc -l)
+          c340=$(echo "$c340" | tr -d ' ')
+          c330=$(echo "$c330" | tr -d ' ')
+          echo "s340 count=$c340 expected=90"
+          echo "s330 count=$c330 expected=108"
+          ls g2-novus/s340-*.jpg | head -5
+          ls g2-novus/s330-*.jpg | head -5
+          test "$c340" -eq 90
+          test "$c330" -eq 108
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git add g2-novus/
+          git status --short | head -20
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add novus images s340 s330 (tmp-20261223-novus-f)"
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            if git push origin main; then pushed=1; break; fi
+            echo "push failed attempt $attempt, pulling rebase"
+            git pull --rebase origin main
+            sleep 5
+          done
+          test "$pushed" -eq 1
+          echo "COMMIT=$(git rev-parse HEAD)"
