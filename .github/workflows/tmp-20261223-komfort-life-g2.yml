@@ -1,0 +1,53 @@
+name: tmp-20261223-komfort-life-g2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-komfort-life/
+      - name: Download and unzip release asset
+        run: |
+          set -euo pipefail
+          mkdir -p g2-komfort-life
+          curl -fL -o /tmp/tmp-20261223-komfort-life-g2.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-20261223-komfort-life-g2/tmp-20261223-komfort-life-g2.zip"
+          zip_count=$(unzip -Z1 /tmp/tmp-20261223-komfort-life-g2.zip | grep -v '/$' | wc -l)
+          zip_count=$(echo "$zip_count" | tr -d ' ')
+          echo "zip count=$zip_count expected=270"
+          unzip -Z1 /tmp/tmp-20261223-komfort-life-g2.zip | head -5
+          test "$zip_count" -eq 270
+          unzip -o -j /tmp/tmp-20261223-komfort-life-g2.zip -d g2-komfort-life/
+          present=0
+          while IFS= read -r f; do
+            case "$f" in */) continue;; esac
+            base=$(basename "$f")
+            if [ -f "g2-komfort-life/$base" ]; then present=$((present+1)); else echo "MISSING $base"; fi
+          done < <(unzip -Z1 /tmp/tmp-20261223-komfort-life-g2.zip)
+          echo "extracted present=$present expected=270"
+          ls g2-komfort-life/s344-*.jpg | head -5
+          test "$present" -eq 270
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git add g2-komfort-life/
+          git status --short | head -20
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add komfort-life s344 images part2 (tmp-20261223-komfort-life-g2)"
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            if git push origin main; then pushed=1; break; fi
+            echo "push failed attempt $attempt, pulling rebase"
+            git pull --rebase origin main
+            sleep 5
+          done
+          test "$pushed" -eq 1
+          echo "COMMIT=$(git rev-parse HEAD)"
