@@ -1,0 +1,49 @@
+name: tmp-20261223-morvn-shop-b
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop/
+      - name: Download, unzip, verify and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          gh release download tmp-20261223-morvn-shop-b --repo zxc1142158324-png/ozon-images --pattern "tmp-20261223-morvn-shop-b.zip" --dir /tmp --clobber
+          mkdir -p g2-morvn-shop
+          unzip -o -j /tmp/tmp-20261223-morvn-shop-b.zip -d g2-morvn-shop
+          c345=$(find g2-morvn-shop -maxdepth 1 -name 's345-*.jpg' | wc -l)
+          c343=$(find g2-morvn-shop -maxdepth 1 -name 's343-*.jpg' | wc -l)
+          echo "s345-*.jpg count=$c345 (expected 54)"
+          echo "s343-*.jpg count=$c343 (expected 135)"
+          test "$c345" -eq 54
+          test "$c343" -eq 135
+          git add g2-morvn-shop
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add morvn-shop images s345 s343 (tmp-20261223-morvn-shop-b)"
+          for i in 1 2 3 4 5; do
+            if git push origin main; then
+              echo "Pushed on attempt $i"
+              git rev-parse HEAD
+              exit 0
+            fi
+            echo "Push attempt $i failed; rebasing before retry"
+            git pull --rebase origin main
+            sleep 5
+          done
+          echo "Push failed after retries"
+          exit 1
