@@ -1,0 +1,50 @@
+name: tmp-20261223-the-morvn-g3
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-the-morvn/
+      - name: Download and unzip release asset
+        run: |
+          set -euo pipefail
+          mkdir -p g2-the-morvn
+          curl -fL -o /tmp/tmp-20261223-the-morvn-g3.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-20261223-the-morvn-g3/tmp-20261223-the-morvn-g3.zip"
+          count=$(unzip -Z1 /tmp/tmp-20261223-the-morvn-g3.zip | grep -v '/$' | wc -l)
+          echo "zip files: $count"
+          test "$count" -eq 270
+          unzip -o -j /tmp/tmp-20261223-the-morvn-g3.zip -d g2-the-morvn/
+          extracted=0
+          while IFS= read -r f; do
+            b=$(basename "$f")
+            if [ -f "g2-the-morvn/$b" ]; then extracted=$((extracted+1)); fi
+          done < <(unzip -Z1 /tmp/tmp-20261223-the-morvn-g3.zip | grep -v '/$')
+          echo "extracted: $extracted"
+          test "$extracted" -eq 270
+          total=$(find g2-the-morvn -maxdepth 1 -name 's344-*.jpg' | wc -l)
+          echo "s344 total: $total"
+          test "$total" -eq 810
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git add g2-the-morvn/
+          git status --short | head -20
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add the-morvn s344 images part3 (tmp-20261223-the-morvn-g3)"
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            if git push origin main; then pushed=1; break; fi
+            git pull --rebase origin main
+            sleep 5
+          done
+          test "$pushed" -eq 1
