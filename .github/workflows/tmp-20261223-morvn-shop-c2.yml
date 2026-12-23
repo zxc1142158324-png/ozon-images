@@ -1,0 +1,55 @@
+name: tmp-20261223-morvn-shop-c2
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop/
+      - name: Download, unzip, verify and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          gh release download tmp-20261223-morvn-shop-c2 --repo zxc1142158324-png/ozon-images --pattern "tmp-20261223-morvn-shop-c2.zip" --dir /tmp --clobber
+          zipcount=$(unzip -Z1 /tmp/tmp-20261223-morvn-shop-c2.zip | grep -vc '/$')
+          s338zip=$(unzip -Z1 /tmp/tmp-20261223-morvn-shop-c2.zip | grep -Ec '(^|/)s338-[^/]*\.jpg$' || true)
+          echo "zip file count=$zipcount (expected 157)"
+          echo "s338-*.jpg in zip=$s338zip"
+          test "$zipcount" -eq 157
+          mkdir -p /tmp/extract g2-morvn-shop
+          unzip -o -j /tmp/tmp-20261223-morvn-shop-c2.zip -d /tmp/extract
+          extracted=$(find /tmp/extract -maxdepth 1 -type f | wc -l)
+          echo "extracted file count=$extracted"
+          test "$extracted" -eq "$zipcount"
+          cp -f /tmp/extract/* g2-morvn-shop/
+          c338=$(find g2-morvn-shop -maxdepth 1 -name 's338-*.jpg' | wc -l)
+          echo "s338-*.jpg in g2-morvn-shop after copy=$c338 (expected 315 = c1 158 + c2 157)"
+          test "$c338" -eq 315
+          git add g2-morvn-shop
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add morvn-shop s338 part2 images ($extracted files, tmp-20261223-morvn-shop-c2)"
+          for i in 1 2 3 4 5; do
+            if git push origin main; then
+              echo "Pushed on attempt $i"
+              git rev-parse HEAD
+              exit 0
+            fi
+            echo "Push attempt $i failed; rebasing before retry"
+            git pull --rebase origin main
+            sleep 5
+          done
+          echo "Push failed after retries"
+          exit 1
