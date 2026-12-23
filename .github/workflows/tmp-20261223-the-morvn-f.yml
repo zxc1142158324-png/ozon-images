@@ -1,0 +1,56 @@
+name: tmp-20261223-the-morvn-f
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-the-morvn/
+      - name: Download, unzip, verify and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          gh release download tmp-20261223-the-morvn-f --repo zxc1142158324-png/ozon-images --pattern "tmp-20261223-the-morvn-f.zip" --dir /tmp --clobber
+          zipcount=$(unzip -Z1 /tmp/tmp-20261223-the-morvn-f.zip | grep -vc '/$')
+          echo "zip file count=$zipcount (expected 198)"
+          test "$zipcount" -eq 198
+          mkdir -p /tmp/extract g2-the-morvn
+          unzip -o -j /tmp/tmp-20261223-the-morvn-f.zip -d /tmp/extract
+          extracted=$(find /tmp/extract -maxdepth 1 -type f | wc -l)
+          echo "extracted file count=$extracted"
+          test "$extracted" -eq "$zipcount"
+          cp -f /tmp/extract/* g2-the-morvn/
+          c340=$(find g2-the-morvn -maxdepth 1 -name 's340-*.jpg' | wc -l)
+          c330=$(find g2-the-morvn -maxdepth 1 -name 's330-*.jpg' | wc -l)
+          echo "s340-*.jpg count=$c340 (expected 90)"
+          echo "s330-*.jpg count=$c330 (expected 108)"
+          test "$c340" -eq 90
+          test "$c330" -eq 108
+          git add g2-the-morvn
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add the-morvn s340 s330 images ($extracted files, tmp-20261223-the-morvn-f)"
+          for i in 1 2 3 4 5; do
+            if git push origin main; then
+              echo "Pushed on attempt $i"
+              git rev-parse HEAD
+              exit 0
+            fi
+            echo "Push attempt $i failed; rebasing before retry"
+            git pull --rebase origin main
+            sleep 5
+          done
+          echo "Push failed after retries"
+          exit 1
