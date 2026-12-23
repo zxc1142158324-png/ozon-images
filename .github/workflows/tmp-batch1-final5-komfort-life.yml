@@ -1,0 +1,48 @@
+name: tmp-batch1-final5-komfort-life
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.event.release.tag_name == 'tmp-batch1-final5-komfort-life'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: |
+            g2-komfort-life/**
+          sparse-checkout-cone-mode: false
+      - name: Download verify unzip and commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/incoming
+          gh release download tmp-batch1-final5-komfort-life --repo zxc1142158324-png/ozon-images --pattern 'batch1-hero-final5-komfort-life.zip' --dir /tmp/incoming --clobber
+          git fetch origin main
+          git checkout -B main origin/main
+          echo "a37b0b82a5f853ee6ad85767df49474c  /tmp/incoming/batch1-hero-final5-komfort-life.zip" | md5sum -c -
+          zip_count=$(unzip -Z1 /tmp/incoming/batch1-hero-final5-komfort-life.zip | grep -c -- '-hero-final5-' || true)
+          echo "zip *-hero-final5-* count=$zip_count"
+          test "$zip_count" -eq 84
+          mkdir -p g2-komfort-life
+          unzip -o /tmp/incoming/batch1-hero-final5-komfort-life.zip -d g2-komfort-life/
+          count=$(find g2-komfort-life -type f -name '*-hero-final5-*' | wc -l)
+          echo "g2-komfort-life *-hero-final5-* count=$count"
+          test "$count" -ge 84
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g2-komfort-life
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Add batch1 hero final5 komfort-life images"
+          for i in 1 2 3 4 5; do
+            git rebase --abort 2>/dev/null || true
+            if git pull --rebase origin main && git push origin main; then exit 0; fi
+            echo "push attempt $i failed, retrying"
+            sleep 10
+          done
+          exit 1
