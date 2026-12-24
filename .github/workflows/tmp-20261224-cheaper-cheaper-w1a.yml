@@ -1,0 +1,51 @@
+name: tmp-20261224-cheaper-cheaper-w1a
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-cheaper-cheaper/
+      - name: Sync main before changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+      - name: Download and unzip
+        run: |
+          set -euo pipefail
+          curl -fL -o /tmp/pack.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-20261224-cheaper-cheaper-w1a/tmp-20261224-cheaper-cheaper-w1a.zip"
+          mkdir -p g2-cheaper-cheaper
+          unzip -j -o /tmp/pack.zip -d g2-cheaper-cheaper
+          python3 - <<'PY'
+          import zipfile, os, fnmatch, sys
+          z=zipfile.ZipFile('/tmp/pack.zip')
+          names=[os.path.basename(n) for n in z.namelist() if not n.endswith('/')]
+          print('ZIP_ENTRY_COUNT', len(names))
+          present=[n for n in names if os.path.isfile(os.path.join('g2-cheaper-cheaper', n))]
+          print('UNZIPPED_COUNT', len(present))
+          if len(present)!=len(names): sys.exit('count mismatch')
+          for p in ['s348','s349','s350','s351','s363','s364','s366','s367']:
+              c=len([n for n in present if fnmatch.fnmatch(n, p+'-cheaper-cheaper-*.jpg')])
+              print('PREFIX', p+'-cheaper-cheaper', c)
+          print('SAMPLE', sorted(present)[0] if present else '')
+          PY
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git add g2-cheaper-cheaper/
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Add g2-cheaper-cheaper images tmp-20261224-cheaper-cheaper-w1a"
+          ok=0
+          for i in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin main; then ok=1; break; fi
+            sleep 10
+          done
+          test "$ok" = 1
