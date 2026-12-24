@@ -1,0 +1,56 @@
+name: cleanup-oldest
+on:
+  workflow_dispatch:
+    inputs:
+      target_gb:
+        default: '4'
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Delete oldest images
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_GB: ${{ inputs.target_gb }}
+        run: |
+          set -euxo pipefail
+          git clone --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo
+          git ls-tree -r -l HEAD > /tmp/tree.txt
+          wc -l /tmp/tree.txt; du -sh .git
+          git log --reverse --first-parent --diff-filter=A --no-renames --name-only --pretty=format: > /tmp/added.txt
+          wc -l /tmp/added.txt; du -sh .git
+          python3 - <<'PY'
+          import os
+          sizes={}
+          for line in open('/tmp/tree.txt',errors='ignore'):
+              meta,path=line.rstrip('\n').split('\t',1)
+              parts=meta.split()
+              if len(parts)>=4 and parts[3].isdigit(): sizes[path]=int(parts[3])
+          keep=('hero-final','detail','video','g2-')
+          ext=('.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif')
+          target=int(float(os.environ.get('TARGET_GB','4'))*1e9)
+          seen=set(); sel=[]; total=0
+          for raw in open('/tmp/added.txt',errors='ignore'):
+              p=raw.strip().strip('"')
+              if not p or p in seen: continue
+              seen.add(p)
+              low=p.lower()
+              if p not in sizes or not low.endswith(ext): continue
+              if low.startswith('.github/') or any(k in low for k in keep): continue
+              sel.append(p); total+=sizes[p]
+              if total>=target: break
+          open('/tmp/delete.txt','w').write('\n'.join(sel)+'\n')
+          print('DELETE_COUNT',len(sel),'DELETE_BYTES',total)
+          print('FIRST',sel[:20])
+          print('LAST',sel[-20:])
+          PY
+          git read-tree HEAD
+          xargs -d '\n' -a /tmp/delete.txt git rm --cached -q --ignore-unmatch --
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git commit -m "Delete oldest images to free quota"
+          git push origin HEAD:main
