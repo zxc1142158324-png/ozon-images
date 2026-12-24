@@ -1,0 +1,55 @@
+name: tmp-20261224-cheaper-cheaper-wbc2a
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-cheaper-cheaper/
+      - name: Download, unpack and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-20261224-cheaper-cheaper-wbc2a --pattern 'tmp-20261224-cheaper-cheaper-wbc2a.zip' --dir /tmp/dl
+          mkdir -p g2-cheaper-cheaper
+          python3 - <<'PY'
+          import zipfile, re, collections, os, sys
+          z=zipfile.ZipFile('/tmp/dl/tmp-20261224-cheaper-cheaper-wbc2a.zip')
+          names=[os.path.basename(n) for n in z.namelist() if not n.endswith('/')]
+          print('ZIP entries=',len(names))
+          assert len(names)==558, len(names)
+          exp={'s352':261,'s353':90,'s357':9,'s360':18,'s361':9,'s362':27,'s368':27,'s369':18,'s370':18,'s371':81}
+          c=collections.Counter()
+          for n in names:
+              m=re.match(r'^(s\d+)-cheaper-cheaper-.*\.jpg$',n)
+              assert m, n
+              c[m.group(1)]+=1
+          print(dict(c))
+          assert dict(c)==exp, (dict(c),exp)
+          PY
+          unzip -o -j /tmp/dl/tmp-20261224-cheaper-cheaper-wbc2a.zip -d g2-cheaper-cheaper
+          count=$(unzip -Z1 /tmp/dl/tmp-20261224-cheaper-cheaper-wbc2a.zip | grep -v '/$' | while read f; do test -f "g2-cheaper-cheaper/$(basename "$f")" && echo x; done | wc -l)
+          echo "extracted count=$count"
+          test "$count" -eq 558
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main && git checkout -B main origin/main
+          git add g2-cheaper-cheaper/
+          git status --short | head -n 20
+          git commit -m 'Add g2-cheaper-cheaper images tmp-20261224-cheaper-cheaper-wbc2a (558)' || echo 'nothing to commit'
+          for i in 1 2 3 4 5; do
+            if git push origin main; then exit 0; fi
+            echo "push failed attempt $i, pull --rebase before retry"
+            git pull --rebase origin main
+          done
+          git push origin main
