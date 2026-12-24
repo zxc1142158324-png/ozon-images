@@ -19,24 +19,25 @@ jobs:
           set -euxo pipefail
           git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
           cd repo
+          git ls-tree -r --name-only HEAD > /tmp/names.txt
+          wc -l /tmp/names.txt
           python3 - <<'PY'
           import os,json,urllib.request,re
           from concurrent.futures import ThreadPoolExecutor
+          names=set(open('/tmp/names.txt',errors='ignore').read().splitlines())
+          print('NAMES',len(names),flush=True)
           token=os.environ['GH_TOKEN']; repo=os.environ['GITHUB_REPOSITORY']
           def get(url):
               req=urllib.request.Request(url,headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','User-Agent':'cleanup'})
               with urllib.request.urlopen(req) as r: return json.load(r),r.headers.get('Link','')
           base=f'https://api.github.com/repos/{repo}'
-          tree,_=get(base+'/git/trees/main?recursive=1')
-          sizes={t['path']:t.get('size',0) for t in tree.get('tree',[]) if t.get('type')=='blob'}
-          print('TREE',len(sizes),'TRUNCATED',tree.get('truncated'),flush=True)
           _,link=get(base+'/commits?per_page=100&page=1')
           m=re.search(r'page=(\d+)>; rel="last"',link); last=int(m.group(1)) if m else 1
           print('LAST_PAGE',last,flush=True)
           keep=('hero-final','detail','video','g2-')
           ext=('.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif')
-          target=int(float(os.environ.get('TARGET_GB','4'))*1e9)
-          seen=set(); sel=[]; total=0
+          target=int(float(os.environ.get('TARGET_GB','4'))*1000)
+          seen=set(); sel=[]
           def detail(sha):
               try:
                   d,_=get(base+'/commits/'+sha); return [f['filename'] for f in d.get('files',[])]
@@ -50,15 +51,15 @@ jobs:
                   for p in files:
                       if p in seen: continue
                       seen.add(p); low=p.lower()
-                      if p not in sizes or not low.endswith(ext): continue
+                      if p not in names or not low.endswith(ext): continue
                       if low.startswith('.github/') or any(k in low for k in keep): continue
-                      sel.append(p); total+=sizes[p]
-                      if total>=target: break
-                  if total>=target: break
-              print('PAGE',page,'SEL',len(sel),'BYTES',total,flush=True)
-              if total>=target: break
+                      sel.append(p)
+                      if len(sel)>=target: break
+                  if len(sel)>=target: break
+              print('PAGE',page,'SEL',len(sel),flush=True)
+              if len(sel)>=target: break
           open('/tmp/delete.txt','w').write('\n'.join(sel)+'\n')
-          print('DELETE_COUNT',len(sel),'DELETE_BYTES',total)
+          print('DELETE_COUNT',len(sel))
           print('FIRST',sel[:20]); print('LAST',sel[-20:])
           PY
           git read-tree HEAD
