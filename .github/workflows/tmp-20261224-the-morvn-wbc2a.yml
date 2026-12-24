@@ -1,0 +1,52 @@
+name: tmp-20261224-the-morvn-wbc2a
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-the-morvn/
+      - name: Download, unzip and verify
+        run: |
+          set -euo pipefail
+          curl -fL -o /tmp/pack.zip "https://github.com/zxc1142158324-png/ozon-images/releases/download/tmp-20261224-the-morvn-wbc2a/tmp-20261224-the-morvn-wbc2a.zip"
+          mkdir -p g2-the-morvn
+          unzip -o -j /tmp/pack.zip -d g2-the-morvn/
+          python3 - <<'PY'
+          import zipfile, os, collections, re
+          names=[os.path.basename(n) for n in zipfile.ZipFile('/tmp/pack.zip').namelist() if not n.endswith('/')]
+          print('ZIP entries:', len(names))
+          missing=[n for n in names if not os.path.isfile(os.path.join('g2-the-morvn', n))]
+          print('extracted present:', len(names)-len(missing), 'missing:', missing[:10])
+          assert not missing
+          prefixes=['s357','s360','s361','s362','s352','s353','s368','s369','s370','s371']
+          cnt=collections.Counter()
+          for n in names:
+              m=re.match(r'^(s\d+)-the-morvn-.*\.jpg$', n)
+              assert m, n
+              cnt[m.group(1)]+=1
+          print('prefix counts:', dict(sorted(cnt.items())))
+          assert set(cnt)==set(prefixes), cnt
+          assert sum(cnt.values())==len(names)
+          print('sample:', sorted(names)[0])
+          PY
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          git add g2-the-morvn/
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Add tmp-20261224-the-morvn-wbc2a images to g2-the-morvn"
+          for i in 1 2 3 4 5; do
+            if git push origin main; then exit 0; fi
+            git pull --rebase origin main
+          done
+          git push origin main
