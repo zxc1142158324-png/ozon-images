@@ -9,7 +9,7 @@ permissions:
 jobs:
   clean:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 30
     steps:
       - name: Delete oldest images
         env:
@@ -17,36 +17,53 @@ jobs:
           TARGET_GB: ${{ inputs.target_gb }}
         run: |
           set -euxo pipefail
-          git clone --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
           cd repo
           git ls-tree -r -l HEAD > /tmp/tree.txt
-          wc -l /tmp/tree.txt; du -sh .git
-          git log --reverse --first-parent --diff-filter=A --no-renames --name-only --pretty=format: > /tmp/added.txt
-          wc -l /tmp/added.txt; du -sh .git
+          wc -l /tmp/tree.txt
           python3 - <<'PY'
-          import os
+          import os,json,urllib.request,re
+          from concurrent.futures import ThreadPoolExecutor
           sizes={}
           for line in open('/tmp/tree.txt',errors='ignore'):
               meta,path=line.rstrip('\n').split('\t',1)
               parts=meta.split()
               if len(parts)>=4 and parts[3].isdigit(): sizes[path]=int(parts[3])
+          token=os.environ['GH_TOKEN']; repo=os.environ['GITHUB_REPOSITORY']
+          def get(url):
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','User-Agent':'cleanup'})
+              with urllib.request.urlopen(req) as r: return json.load(r),r.headers.get('Link','')
+          base=f'https://api.github.com/repos/{repo}'
+          _,link=get(base+'/commits?per_page=100&page=1')
+          m=re.search(r'page=(\d+)>; rel="last"',link); last=int(m.group(1)) if m else 1
+          print('LAST_PAGE',last,flush=True)
           keep=('hero-final','detail','video','g2-')
           ext=('.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif')
           target=int(float(os.environ.get('TARGET_GB','4'))*1e9)
           seen=set(); sel=[]; total=0
-          for raw in open('/tmp/added.txt',errors='ignore'):
-              p=raw.strip().strip('"')
-              if not p or p in seen: continue
-              seen.add(p)
-              low=p.lower()
-              if p not in sizes or not low.endswith(ext): continue
-              if low.startswith('.github/') or any(k in low for k in keep): continue
-              sel.append(p); total+=sizes[p]
+          def detail(sha):
+              try:
+                  d,_=get(base+'/commits/'+sha); return [f['filename'] for f in d.get('files',[])]
+              except Exception as e:
+                  print('ERR',sha,e,flush=True); return []
+          for page in range(last,0,-1):
+              commits,_=get(base+f'/commits?per_page=100&page={page}')
+              shas=[c['sha'] for c in commits][::-1]
+              with ThreadPoolExecutor(max_workers=10) as ex: allfiles=list(ex.map(detail,shas))
+              for files in allfiles:
+                  for p in files:
+                      if p in seen: continue
+                      seen.add(p); low=p.lower()
+                      if p not in sizes or not low.endswith(ext): continue
+                      if low.startswith('.github/') or any(k in low for k in keep): continue
+                      sel.append(p); total+=sizes[p]
+                      if total>=target: break
+                  if total>=target: break
+              print('PAGE',page,'SEL',len(sel),'BYTES',total,flush=True)
               if total>=target: break
           open('/tmp/delete.txt','w').write('\n'.join(sel)+'\n')
           print('DELETE_COUNT',len(sel),'DELETE_BYTES',total)
-          print('FIRST',sel[:20])
-          print('LAST',sel[-20:])
+          print('FIRST',sel[:20]); print('LAST',sel[-20:])
           PY
           git read-tree HEAD
           xargs -d '\n' -a /tmp/delete.txt git rm --cached -q --ignore-unmatch --
