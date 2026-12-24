@@ -1,0 +1,42 @@
+name: tmp-videos-20261223-a
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            videos/**
+          sparse-checkout-cone-mode: false
+      - name: Download verify unpack push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-videos-20261223-a --pattern 'videos-20261223-a.zip' --dir /tmp/dl
+          echo "1fe23700bcafba51b508da089a5c8f6e  /tmp/dl/videos-20261223-a.zip" | md5sum -c -
+          unzip -Z1 /tmp/dl/videos-20261223-a.zip | tee /tmp/list.txt
+          count=$(grep -ci '\.mp4$' /tmp/list.txt || true)
+          echo "mp4 count=$count"
+          test "$count" -eq 21
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p videos
+          unzip -o /tmp/dl/videos-20261223-a.zip -d videos/
+          git add videos/
+          git status --short
+          if git diff --cached --quiet; then echo 'nothing to commit'; exit 0; fi
+          git commit -m 'Add videos 20261223-a (21 mp4)'
+          for i in 1 2 3 4 5; do
+            if git push origin main; then exit 0; fi
+            echo "push failed attempt $i; pull --rebase"
+            git pull --rebase origin main
+          done
+          git push origin main
