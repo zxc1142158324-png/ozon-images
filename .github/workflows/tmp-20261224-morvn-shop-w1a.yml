@@ -1,0 +1,57 @@
+name: tmp-20261224-morvn-shop-w1a
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop/
+      - name: Download, unzip flat, verify, commit and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=tmp-20261224-morvn-shop-w1a
+          mkdir -p g2-morvn-shop /tmp/dl
+          gh release download "$TAG" --pattern "$TAG.zip" --dir /tmp/dl
+          unzip -j -o "/tmp/dl/$TAG.zip" -d g2-morvn-shop
+          echo "sample files:"
+          ls g2-morvn-shop | head -20
+          total=0
+          check() {
+            n=$(find g2-morvn-shop -maxdepth 1 -type f -name "$1*" | wc -l)
+            echo "$1 expected=$2 actual=$n"
+            [ "$n" -eq "$2" ]
+            total=$((total+n))
+          }
+          check s348 18
+          check s349 126
+          check s350 36
+          check s351 54
+          check s363 36
+          check s364 9
+          check s366 36
+          check s367 16
+          echo "verified total=$total expected=331"
+          [ "$total" -eq 331 ]
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          git add g2-morvn-shop
+          git status --short | head -50
+          git commit -m "Add g2-morvn-shop images $TAG"
+          for i in 1 2 3 4 5; do
+            if out=$(git push origin main 2>&1); then echo "$out"; echo "push ok attempt $i"; exit 0; fi
+            echo "$out"
+            if echo "$out" | grep -qiE 'quota|exceed|too large|size limit|repository.*size|disk'; then echo "QUOTA_OR_SIZE_ERROR_STOP"; exit 1; fi
+            git pull --rebase origin main
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
