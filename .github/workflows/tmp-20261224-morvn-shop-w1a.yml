@@ -22,7 +22,7 @@ jobs:
           gh release download "$TAG" --pattern "$TAG.zip" --dir /tmp/dl
           unzip -j -o "/tmp/dl/$TAG.zip" -d g2-morvn-shop
           echo "sample files:"
-          ls g2-morvn-shop | head -20
+          ls g2-morvn-shop | head -20 || true
           total=0
           check() {
             n=$(find g2-morvn-shop -maxdepth 1 -type f -name "$1*" | wc -l)
@@ -45,7 +45,7 @@ jobs:
           git fetch origin main
           git checkout -B main origin/main
           git add g2-morvn-shop
-          git status --short | head -50
+          git status --short | head -50 || true
           git commit -m "Add g2-morvn-shop images $TAG"
           for i in 1 2 3 4 5; do
             if out=$(git push origin main 2>&1); then echo "$out"; echo "push ok attempt $i"; exit 0; fi
