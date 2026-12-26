@@ -1,0 +1,49 @@
+name: tmp-20261224-morvn-shop-w1b
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            g2-morvn-shop
+      - name: Download, extract, verify, commit, push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          mkdir -p /tmp/in g2-morvn-shop
+          gh release download tmp-20261224-morvn-shop-w1b --pattern "tmp-20261224-morvn-shop-w1b.zip" --dir /tmp/in
+          ls -lh /tmp/in
+          unzip -o -j /tmp/in/tmp-20261224-morvn-shop-w1b.zip -d g2-morvn-shop
+          total=0
+          for p in s357-morvn-shop s360-morvn-shop s361-morvn-shop s362-morvn-shop; do
+            c=$(find g2-morvn-shop -maxdepth 1 -name "$p-*.jpg" | wc -l)
+            echo "$p count=$c"
+            if [ "$c" -eq 0 ]; then echo "ERROR: no files for $p"; exit 1; fi
+            total=$((total + c))
+          done
+          echo "TOTAL_COUNT=$total"
+          ls g2-morvn-shop/s360-morvn-shop-*.jpg | head -5
+          git add g2-morvn-shop
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add Morvn shop images w1b (s357/s360/s361/s362)"
+          for i in 1 2 3; do
+            set +e
+            git push origin main > /tmp/push.log 2>&1
+            rc=$?
+            set -e
+            cat /tmp/push.log
+            if [ "$rc" -eq 0 ]; then echo "PUSH_OK attempt=$i"; exit 0; fi
+            if grep -qiE "quota|size limit|over.*size|exceeds|too large" /tmp/push.log; then echo "PUSH_QUOTA_REJECTED"; exit "$rc"; fi
+            if [ "$i" -eq 3 ]; then exit "$rc"; fi
+            git pull --rebase origin main
+          done
