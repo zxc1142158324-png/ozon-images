@@ -1,0 +1,107 @@
+name: cleanup4
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        default: 'squash'
+      delete_gb:
+        default: '25'
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          DELETE_GB: ${{ inputs.delete_gb }}
+        run: |
+          set -eu
+          echo "MODE=$MODE DELETE_GB=$DELETE_GB"
+          gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB=\(.size)"'
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo
+          git ls-tree -r HEAD > /tmp/tree.txt
+          echo "FILES=$(wc -l < /tmp/tree.txt) HEAD=$(git rev-parse HEAD)"
+          git fetch --unshallow --filter=blob:none origin main
+          echo "COMMITS=$(git rev-list --count HEAD)"
+          git log --reverse --diff-filter=A --format= --name-only --no-renames HEAD > /tmp/added.txt
+          python3 - <<'PY'
+          import json,os,time,urllib.request,concurrent.futures
+          tree={}
+          for line in open('/tmp/tree.txt'):
+           meta,path=line.rstrip('\n').split('\t',1); tree[path]=meta.split()[2]
+          keep=('hero-final','detail','video','g2-'); ext=('.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif')
+          seen=set(); cand=[]
+          for p in open('/tmp/added.txt',errors='ignore'):
+           p=p.strip(); low=p.lower()
+           if not p or p in seen: continue
+           seen.add(p)
+           if p in tree and low.endswith(ext) and not low.startswith('.github/') and not any(k in low for k in keep): cand.append(p)
+          print('CANDIDATES',len(cand),flush=True)
+          owner,repo=os.environ['GITHUB_REPOSITORY'].split('/')
+          def sizes(paths):
+           q='query{repository(owner:"%s",name:"%s"){'%(owner,repo)
+           for j,p in enumerate(paths): q+=f'b{j}:object(oid:"{tree[p]}"){{... on Blob{{byteSize}}}}'
+           q+='}}'
+           for a in range(4):
+            try:
+             req=urllib.request.Request('https://api.github.com/graphql',data=json.dumps({'query':q}).encode(),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'})
+             d=json.load(urllib.request.urlopen(req,timeout=60))['data']['repository']
+             return [(d.get(f'b{j}') or {}).get('byteSize') or 0 for j in range(len(paths))]
+            except Exception as e:
+             print('size retry',e,flush=True); time.sleep(3*(a+1))
+           return [0]*len(paths)
+          def batch_sizes(paths):
+           chunks=[paths[i:i+100] for i in range(0,len(paths),100)]; out=[]
+           with concurrent.futures.ThreadPoolExecutor(8) as ex:
+            for r in ex.map(sizes,chunks): out+=r
+           return out
+          target=float(os.environ['DELETE_GB'])*1e9; sel=[]; total=0; idx=0
+          while total<target and idx<len(cand):
+           paths=cand[idx:idx+5000]; s=batch_sizes(paths); idx+=len(paths)
+           for p,z in zip(paths,s):
+            sel.append(p); total+=z
+            if total>=target: break
+           print('progress sel',len(sel),'GB',round(total/1e9,3),flush=True)
+          print(f'DELETE_COUNT={len(sel)} DELETE_GB_ACTUAL={total/1e9:.3f} FIRST={sel[:3]} LAST={sel[-3:]}')
+          open('/tmp/delete.txt','w').write('\n'.join(sel)+'\n')
+          PY
+          git config user.name github-actions; git config user.email github-actions@github.com
+          OLD=$(git rev-parse HEAD)
+          git read-tree HEAD
+          xargs -d '\n' -a /tmp/delete.txt git rm --cached -q --ignore-unmatch --
+          git rm --cached -q --ignore-unmatch -- .github/workflows/cleanup-oldest.yml .github/workflows/diag-cleanup.yml .github/workflows/diag2.yml .github/workflows/cleanup2.yml .github/workflows/cleanup3.yml .github/workflows/cleanup4.yml || true
+          for attempt in 1 2 3 4 5 6; do
+            NEWTREE=$(git write-tree); NEW=$(git commit-tree "$NEWTREE" -m 'Squash history and delete oldest images to free quota')
+            echo "attempt=$attempt OLD=$OLD NEW=$NEW FILES=$(git ls-tree -r --name-only "$NEW" | wc -l)"
+            git fetch --filter=blob:none origin main; LATEST=$(git rev-parse FETCH_HEAD)
+            if [ "$LATEST" != "$OLD" ]; then
+              echo "concurrent main $OLD -> $LATEST, merging changes"
+              git diff --name-status --no-renames "$OLD" "$LATEST" > /tmp/concurrent.txt; cat /tmp/concurrent.txt
+              python3 - <<'PY'
+          import subprocess
+          latest=subprocess.check_output(['git','rev-parse','FETCH_HEAD']).decode().strip()
+          for line in open('/tmp/concurrent.txt'):
+           parts=line.rstrip('\n').split('\t')
+           if len(parts)<2: continue
+           st,path=parts[0],parts[-1]
+           if st=='D':
+            subprocess.run(['git','rm','--cached','-q','--ignore-unmatch','--',path])
+           else:
+            out=subprocess.check_output(['git','ls-tree',latest,'--',path]).decode().strip()
+            if out:
+             meta=out.split('\t')[0].split(); subprocess.run(['git','update-index','--add','--cacheinfo',f'{meta[0]},{meta[2]},{path}'],check=True)
+          PY
+              OLD=$LATEST; continue
+            fi
+            if git push --force-with-lease="main:$OLD" origin "$NEW:main"; then echo MAIN_PUSH_OK; break; fi
+            echo 'push failed/lease, retrying'; OLD=$LATEST
+            if [ "$attempt" = "6" ]; then echo PUSH_FAILED; exit 1; fi
+          done
+          git ls-remote --tags origin | awk '$2 !~ /\^\{\}$/ {print $2}' > /tmp/tags.txt; echo "TAGS=$(wc -l < /tmp/tags.txt)"
+          REFS=''; while read -r t; do REFS="$REFS $NEW:$t"; done < /tmp/tags.txt
+          git push --force origin $REFS; echo RETAG_OK
+          git ls-remote origin main; gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB_AFTER=\(.size)"' || true
