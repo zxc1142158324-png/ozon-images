@@ -1,0 +1,34 @@
+name: cleanup10
+on:
+  workflow_dispatch:
+    inputs:
+      delete_count:
+        default: '76518'
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DELETE_COUNT: ${{ inputs.delete_count }}
+        run: |
+          python3 - <<'PY'
+          import os,re,subprocess,urllib.request
+          url='https://raw.githubusercontent.com/'+os.environ['GITHUB_REPOSITORY']+'/main/.github/workflows/cleanup9.yml'
+          text=urllib.request.urlopen(url).read().decode()
+          lines=text.splitlines(); start=None; script=[]
+          for i,l in enumerate(lines):
+           if l.strip()=='run: |': start=i+1; break
+          for l in lines[start:]:
+           script.append(l[10:] if l.startswith('          ') else l)
+          s='\n'.join(script)+'\n'
+          s=re.sub(r'unsent=\{\}\s+def build\(\):','unsent={}\ndef build():',s)
+          s=re.sub(r'for s in missing: unsent\[s\]=trees\[s\]\s+return','for s in missing: unsent[s]=trees[s]\n return',s)
+          s=re.sub(r'if rc==0: unsent\.clear\(\)\s+return','if rc==0: unsent.clear()\n return',s)
+          s=s.replace("'cleanup9.yml']","'cleanup9.yml','cleanup10.yml']")
+          open('/tmp/cleanup10.sh','w').write(s); print(s[s.find('unsent='):s.find('unsent=')+200])
+          raise SystemExit(subprocess.run(['bash','-e','/tmp/cleanup10.sh']).returncode)
+          PY
