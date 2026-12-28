@@ -28,6 +28,7 @@ jobs:
           s=re.sub(r'unsent=\{\}\s+def build\(\):','unsent={}\ndef build():',s)
           s=re.sub(r'for s in missing: unsent\[s\]=trees\[s\]\s+return','for s in missing: unsent[s]=trees[s]\n return',s)
           s=re.sub(r'\s+if rc==0: unsent\.clear\(\)\s+return','\n if rc==0: unsent.clear()\n return',s)
+          s=s.replace('timeout=300','timeout=900')
           s=s.replace("'cleanup9.yml']","'cleanup9.yml','cleanup10.yml']")
           open('/tmp/cleanup10.sh','w').write(s); print('wrapper ok')
           raise SystemExit(subprocess.run(['bash','-e','/tmp/cleanup10.sh']).returncode)
