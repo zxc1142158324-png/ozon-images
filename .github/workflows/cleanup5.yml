@@ -1,0 +1,72 @@
+name: cleanup5
+on:
+  workflow_dispatch:
+    inputs:
+      delete_count:
+        default: '76518'
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DELETE_COUNT: ${{ inputs.delete_count }}
+        run: |
+          set -eu; echo "DELETE_COUNT=$DELETE_COUNT"
+          gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB=\(.size)"'
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo; git ls-tree -r HEAD > /tmp/tree.txt; echo "FILES=$(wc -l < /tmp/tree.txt) HEAD=$(git rev-parse HEAD)"
+          git fetch --unshallow --filter=blob:none origin main; echo "COMMITS=$(git rev-list --count HEAD)"
+          git log --reverse --diff-filter=A --format= --name-only --no-renames HEAD > /tmp/added.txt
+          python3 - <<'PY'
+          import os
+          tree={}
+          for line in open('/tmp/tree.txt'):
+           meta,path=line.rstrip('\n').split('\t',1); tree[path]=line.rstrip('\n')
+          keep=('hero-final','detail','video','g2-'); ext=('.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif')
+          seen=set(); cand=[]
+          for p in open('/tmp/added.txt',errors='ignore'):
+           p=p.strip(); low=p.lower()
+           if not p or p in seen: continue
+           seen.add(p)
+           if p in tree and low.endswith(ext) and not low.startswith('.github/') and not any(k in low for k in keep): cand.append(p)
+          n=int(os.environ['DELETE_COUNT']); delete=set(cand[:n])
+          obsolete={'.github/workflows/'+x for x in ['cleanup-oldest.yml','diag-cleanup.yml','diag2.yml','cleanup2.yml','cleanup3.yml','cleanup4.yml','cleanup5.yml']}
+          rem=[line for p,line in tree.items() if p not in delete and p not in obsolete]
+          print('CANDIDATES',len(cand),'DELETE',len(delete),'REMAINING',len(rem),'FIRST',cand[:3],'LASTDEL',cand[n-3:n])
+          open('/tmp/remaining.txt','w').write('\n'.join(rem)+'\n')
+          PY
+          git config user.name github-actions; git config user.email github-actions@github.com
+          OLD=$(git rev-parse HEAD); rm -f .git/index; time git update-index --index-info < /tmp/remaining.txt; echo INDEX_OK
+          for attempt in 1 2 3 4 5 6; do
+            NEWTREE=$(git write-tree); NEW=$(git commit-tree "$NEWTREE" -m 'Squash history and delete oldest 25GB images to free quota')
+            echo "attempt=$attempt OLD=$OLD NEW=$NEW"
+            git fetch --filter=blob:none origin main; LATEST=$(git rev-parse FETCH_HEAD)
+            if [ "$LATEST" != "$OLD" ]; then
+              echo "concurrent $OLD -> $LATEST"
+              git diff --name-status --no-renames "$OLD" "$LATEST" > /tmp/concurrent.txt; cat /tmp/concurrent.txt
+              python3 - <<'PY'
+          import subprocess
+          latest=subprocess.check_output(['git','rev-parse','FETCH_HEAD']).decode().strip()
+          for line in open('/tmp/concurrent.txt'):
+           parts=line.rstrip('\n').split('\t')
+           if len(parts)<2: continue
+           st,path=parts[0],parts[-1]
+           if st=='D': subprocess.run(['git','update-index','--force-remove','--',path])
+           else:
+            out=subprocess.check_output(['git','ls-tree',latest,'--',path]).decode().strip()
+            if out:
+             m=out.split('\t')[0].split(); subprocess.run(['git','update-index','--add','--cacheinfo',f'{m[0]},{m[2]},{path}'],check=True)
+          PY
+              OLD=$LATEST; continue
+            fi
+            echo 'pushing main...'; if git push --force-with-lease="main:$OLD" origin "$NEW:main"; then echo MAIN_PUSH_OK; break; fi
+            echo PUSH_ATTEMPT_FAILED; if [ "$attempt" = "6" ]; then exit 1; fi; sleep 5
+          done
+          git ls-remote --tags origin | awk '$2 !~ /\^\{\}$/ {print $2}' > /tmp/tags.txt; echo "TAGS=$(wc -l < /tmp/tags.txt)"
+          REFS=''; while read -r t; do REFS="$REFS $NEW:$t"; done < /tmp/tags.txt
+          git push --force origin $REFS; echo RETAG_OK
+          git ls-remote origin main; gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB_AFTER=\(.size)"' || true
