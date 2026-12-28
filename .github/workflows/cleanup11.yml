@@ -12,15 +12,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import os,json,urllib.request,urllib.error,sys
+          import os,json,urllib.request,urllib.error,sys,time
           repo=os.environ['GITHUB_REPOSITORY']; tok=os.environ['GH_TOKEN']
           def api(m,p,d=None):
-              r=urllib.request.Request('https://api.github.com/'+p,method=m,data=json.dumps(d).encode() if d is not None else None,headers={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'})
-              try:
-                  with urllib.request.urlopen(r) as x: return json.load(x)
-              except urllib.error.HTTPError as e:
-                  print('API_FAIL',m,p,e.code,e.read().decode()[:2000],flush=True); raise
-          t=api('GET',f'repos/{repo}/git/trees/main?recursive=1')
+              for a in range(5):
+                  r=urllib.request.Request('https://api.github.com/'+p,method=m,data=json.dumps(d).encode() if d is not None else None,headers={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'})
+                  try:
+                      with urllib.request.urlopen(r) as x: return json.load(x)
+                  except urllib.error.HTTPError as e:
+                      body=e.read().decode()[:2000]; print('API_FAIL',m,p,e.code,body,'try',a,flush=True)
+                      if e.code<500 or a==4: raise
+                      time.sleep(5*(a+1))
+          head=api('GET',f'repos/{repo}/git/ref/heads/main')['object']['sha']
+          print('HEAD',head,flush=True)
+          tree_sha=api('GET',f'repos/{repo}/git/commits/{head}')['tree']['sha']
+          print('BASE_TREE',tree_sha,flush=True)
+          t=api('GET',f'repos/{repo}/git/trees/{tree_sha}?recursive=1')
           es=[e for e in t['tree'] if e['type']=='blob']
           print('TRUNCATED',t.get('truncated'),'ENTRIES',len(es),'TOTAL_BYTES',sum(e.get('size',0) for e in es),flush=True)
           if t.get('truncated'): sys.exit('tree truncated, abort')
