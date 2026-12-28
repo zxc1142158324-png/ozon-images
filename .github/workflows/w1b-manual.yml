@@ -5,29 +5,49 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -eu; date -u; git config --global user.email actions@github.com; git config --global user.name github-actions
+          set -eu; date -u
           mkdir -p /tmp/dl /tmp/w1b
           curl -fL -o /tmp/dl/w1b.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/tmp-20261224-morvn-shop-w1b/tmp-20261224-morvn-shop-w1b.zip"
           unzip -oq /tmp/dl/w1b.zip -d /tmp/w1b; find /tmp/w1b -type f | sort
           git clone --filter=blob:none --no-checkout --depth 1 "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" /tmp/repo
           python3 - <<'PY'
-          import hashlib,os,subprocess,sys
+          import base64,hashlib,os,subprocess,sys,time,urllib.request,zlib
           os.chdir('/tmp/repo')
-          def git(args,inp=None):
-              return subprocess.run(['git']+args,input=inp,capture_output=True)
-          adds={}
+          def git(args,inp=None): return subprocess.run(['git']+args,input=inp,capture_output=True)
+          adds={}; blobs={}
           for root,dirs,fs in os.walk('/tmp/w1b'):
               for fn in fs:
-                  full=os.path.join(root,fn); rel=os.path.relpath(full,'/tmp/w1b')
-                  data=open(full,'rb').read()
-                  r=git(['hash-object','-w','--stdin'],data); sha=r.stdout.decode().strip()
-                  adds['g2-morvn-shop/'+rel]=('100644',sha,len(data))
+                  full=os.path.join(root,fn); rel=os.path.relpath(full,'/tmp/w1b'); data=open(full,'rb').read()
+                  sha=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+                  adds['g2-morvn-shop/'+rel]=('100644',sha,len(data)); blobs[sha]=data
           print('ADDS',len(adds),sum(v[2] for v in adds.values()),flush=True)
+          def pack_obj(typ,data):
+              size=len(data); first=(typ<<4)|(size&15); size>>=4; hdr=bytearray()
+              if size: first|=0x80
+              hdr.append(first)
+              while size:
+                  b=size&0x7f; size>>=7
+                  if size: b|=0x80
+                  hdr.append(b)
+              return bytes(hdr)+zlib.compress(data)
+          def manual_push(old,new,objects):
+              pack=b'PACK'+(2).to_bytes(4,'big')+len(objects).to_bytes(4,'big')
+              for typ,data in objects: pack+=pack_obj(typ,data)
+              pack+=hashlib.sha1(pack).digest()
+              line=f"{old} {new} refs/heads/main\0 report-status side-band-64k agent=git/2.0\n".encode()
+              body=("%04x"%(len(line)+4)).encode()+line+b'0000'+pack
+              req=urllib.request.Request('https://github.com/'+os.environ['GITHUB_REPOSITORY']+'.git/git-receive-pack',data=body,method='POST')
+              req.add_header('Content-Type','application/x-git-receive-pack-request')
+              req.add_header('Authorization','Basic '+base64.b64encode(('x-access-token:'+os.environ['GH_TOKEN']).encode()).decode())
+              print('PACK_BYTES',len(pack),'OBJECTS',len(objects),flush=True)
+              with urllib.request.urlopen(req,timeout=600) as r: resp=r.read()
+              print('RESP',resp[:4000],flush=True)
+              return b'unpack ok' in resp and b'ok refs/heads/main' in resp and b'ng refs' not in resp, resp
           for attempt in range(1,6):
               git(['fetch','--depth','1','origin','main'])
               head=git(['rev-parse','FETCH_HEAD']).stdout.decode().strip()
@@ -63,7 +83,7 @@ jobs:
                   parts=path.split('/'); node=root
                   for part in parts[:-1]: node=node.setdefault(part,{})
                   node[parts[-1]]=(mode,sha)
-              sys.setrecursionlimit(10000)
+              sys.setrecursionlimit(10000); new_trees={}
               def build(node):
                   items=[]
                   for name,val in node.items():
@@ -74,18 +94,19 @@ jobs:
                   items.sort(key=lambda x:x[0]+('/' if x[3] else ''))
                   data=b''.join(f"{mode} {name}".encode()+b'\0'+bytes.fromhex(sha) for name,mode,sha,isdir in items)
                   sha=hashlib.sha1(b'tree '+str(len(data)).encode()+b'\0'+data).hexdigest()
-                  if sha not in tree_shas:
-                      git(['hash-object','-w','-t','tree','--stdin'],data); tree_shas.add(sha)
+                  if sha not in tree_shas: new_trees[sha]=data; tree_shas.add(sha)
                   return sha
-              root_sha=build(root); print('ROOT_TREE',root_sha,flush=True)
-              r=git(['commit-tree',root_sha,'-p',head,'-m','Add Morvn shop w1b and delete oldest images'])
-              commit=r.stdout.decode().strip(); print('COMMIT',commit,r.stderr.decode()[:200],flush=True)
-              url='https://x-access-token:'+os.environ['GH_TOKEN']+'@github.com/'+os.environ['GITHUB_REPOSITORY']+'.git'
-              r=subprocess.run(['git','send-pack','--verbose',url,commit+':refs/heads/main'],capture_output=True,text=True,timeout=900)
-              print('SEND_PACK_RC',r.returncode,flush=True); print(r.stdout[-3000:],flush=True); print(r.stderr[-3000:],flush=True)
-              if r.returncode==0:
+              root_sha=build(root); print('ROOT_TREE',root_sha,'NEW_TREES',len(new_trees),flush=True)
+              ts=int(time.time())
+              cdata=f"tree {root_sha}\nparent {head}\nauthor github-actions <actions@github.com> {ts} +0000\ncommitter github-actions <actions@github.com> {ts} +0000\n\nAdd Morvn shop w1b and delete oldest images\n".encode()
+              commit=hashlib.sha1(b'commit '+str(len(cdata)).encode()+b'\0'+cdata).hexdigest()
+              print('COMMIT',commit,flush=True)
+              objects=[(1,cdata)]+[(2,d) for d in new_trees.values()]+[(3,d) for d in blobs.values()]
+              ok,resp=manual_push(head,commit,objects)
+              print('MANUAL_PUSH_OK',ok,flush=True)
+              if ok:
                   print('W1B_PUSH_OK',commit,'deleted',len(deleted),del_bytes,flush=True); break
-              if 'non-fast-forward' in (r.stdout+r.stderr) or 'fetch first' in (r.stdout+r.stderr):
+              if b'non-fast-forward' in resp or b'fetch first' in resp:
                   print('RETRY_NON_FF',flush=True); continue
               print('W1B_PUSH_FAILED',flush=True); break
           PY
