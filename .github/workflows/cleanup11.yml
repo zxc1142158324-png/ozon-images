@@ -1,0 +1,45 @@
+name: cleanup11
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: cleanup11
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error,sys
+          repo=os.environ['GITHUB_REPOSITORY']; tok=os.environ['GH_TOKEN']
+          def api(m,p,d=None):
+              r=urllib.request.Request('https://api.github.com/'+p,method=m,data=json.dumps(d).encode() if d is not None else None,headers={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(r) as x: return json.load(x)
+              except urllib.error.HTTPError as e:
+                  print('API_FAIL',m,p,e.code,e.read().decode()[:2000],flush=True); raise
+          t=api('GET',f'repos/{repo}/git/trees/main?recursive=1')
+          es=[e for e in t['tree'] if e['type']=='blob']
+          print('TRUNCATED',t.get('truncated'),'ENTRIES',len(es),'TOTAL_BYTES',sum(e.get('size',0) for e in es),flush=True)
+          if t.get('truncated'): sys.exit('tree truncated, abort')
+          def prot(p): return p.startswith('.github/') or p.startswith('g2-') or 'hero-final' in p or 'detail' in p or 'video' in p
+          def rank(p):
+              for i,k in enumerate(['batch-12','batch-13','batch-14','batch-15','batch-16','batch-17','batch-18','batch-19','batch-20','g6-','g5-','g4-','g3-','g1-']):
+                  if p.startswith(k): return i
+              return 99
+          cand=sorted([e for e in es if not prot(e['path'])],key=lambda e:(rank(e['path']),e['path']))
+          dele=cand[:80000]; ds=set(e['path'] for e in dele); kept=[e for e in es if e['path'] not in ds]
+          print('PROTECTED',len(es)-len(cand),sum(e.get('size',0) for e in es if prot(e['path'])),'CANDIDATES',len(cand),sum(e.get('size',0) for e in cand),flush=True)
+          print('DELETED',len(dele),sum(e.get('size',0) for e in dele),'FIRST',dele[0]['path'] if dele else '','LAST',dele[-1]['path'] if dele else '',flush=True)
+          print('KEPT',len(kept),sum(e.get('size',0) for e in kept),flush=True)
+          tree=api('POST',f'repos/{repo}/git/trees',{'tree':[{'path':e['path'],'mode':e['mode'],'type':'blob','sha':e['sha']} for e in kept]})
+          print('TREE_OK',tree['sha'],flush=True)
+          c=api('POST',f'repos/{repo}/git/commits',{'message':'cleanup11 squash delete oldest','tree':tree['sha'],'parents':[]})
+          print('COMMIT_OK',c['sha'],flush=True)
+          ref=api('PATCH',f'repos/{repo}/git/refs/heads/main',{'sha':c['sha'],'force':True})
+          print('REF_OK',ref['object']['sha'],flush=True)
+          v=api('GET',f'repos/{repo}/git/ref/heads/main')
+          print('VERIFY_HEAD',v['object']['sha'],flush=True)
+          PY
