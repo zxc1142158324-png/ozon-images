@@ -3,60 +3,66 @@ on:
   workflow_dispatch:
     inputs:
       delete_count:
-        default: '120000'
+        default: '160000'
 permissions:
   contents: write
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - name: cleanup11
         env:
           GH_TOKEN: ${{ github.token }}
           DELETE_COUNT: ${{ inputs.delete_count }}
         run: |
-          git clone --depth 1 --filter=tree:0 --no-checkout https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git repo
-          cd repo && git ls-tree HEAD > ../tree.txt && git rev-parse HEAD > ../head.txt && git rev-parse 'HEAD^{tree}' > ../basetree.txt && cd ..
-          python3 - <<'PY'
-          import os,json,urllib.request,urllib.error,time,collections
-          repo=os.environ['GITHUB_REPOSITORY']; tok=os.environ['GH_TOKEN']; n=int(os.environ['DELETE_COUNT'])
-          head=open('head.txt').read().strip(); base=open('basetree.txt').read().strip()
-          print('HEAD',head,'BASE_TREE',base,'DELETE_COUNT',n,flush=True)
-          def api(m,p,d=None):
-              for a in range(5):
-                  r=urllib.request.Request('https://api.github.com/'+p,method=m,data=json.dumps(d).encode() if d is not None else None,headers={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'})
-                  try:
-                      with urllib.request.urlopen(r) as x: return json.load(x)
-                  except urllib.error.HTTPError as e:
-                      print('API_FAIL',m,p,e.code,e.read().decode()[:1000],'try',a,flush=True)
-                      if e.code<500 or a==4: raise
-                      time.sleep(5*(a+1))
-          print('REPO_SIZE_KB_BEFORE',api('GET',f'repos/{repo}')['size'],flush=True)
-          es=[]
-          for line in open('tree.txt',encoding='utf-8',errors='surrogateescape'):
-              meta,path=line.rstrip('\n').split('\t',1); parts=meta.split()
-              if len(parts)==3 and parts[1]=='blob': es.append({'mode':parts[0],'sha':parts[2],'path':path})
-          print('ROOT_BLOBS',len(es),flush=True)
-          order=['batch-12','batch-13','batch-14','batch-15','batch-16','batch-17','batch-18','batch-19','batch-20','g6-','g5-','g4-','g3-','g1-']
-          def rank(p):
-              for i,k in enumerate(order):
-                  if p.startswith(k): return i
-              return 99
-          def prot(p): return p.startswith('g2-') or 'hero-final' in p or 'detail' in p or 'video' in p
-          cand=sorted([e for e in es if rank(e['path'])<99 and not prot(e['path'])],key=lambda e:(rank(e['path']),e['path']))
-          dele=cand[:n]; by=collections.Counter(order[rank(e['path'])] for e in dele)
-          print('CANDIDATES',len(cand),'DELETED',len(dele),'BY_PREFIX',dict(by),flush=True)
-          print('FIRST',dele[0]['path'] if dele else '','LAST',dele[-1]['path'] if dele else '','KEPT_ROOT',len(es)-len(dele),flush=True)
-          cur=base
-          for i in range(0,len(dele),4000):
-              chunk=dele[i:i+4000]
-              cur=api('POST',f'repos/{repo}/git/trees',{'base_tree':cur,'tree':[{'path':e['path'],'mode':e['mode'],'type':'blob','sha':None} for e in chunk]})['sha']
-              print('TREE_CHUNK',i+len(chunk),cur,flush=True)
-          print('TREE_OK',cur,flush=True)
-          c=api('POST',f'repos/{repo}/git/commits',{'message':'cleanup11 squash delete oldest listed','tree':cur,'parents':[]})
-          print('COMMIT_OK',c['sha'],flush=True)
-          ref=api('PATCH',f'repos/{repo}/git/refs/heads/main',{'sha':c['sha'],'force':True})
-          print('REF_OK',ref['object']['sha'],flush=True)
-          print('VERIFY_HEAD',api('GET',f'repos/{repo}/git/ref/heads/main')['object']['sha'],flush=True)
-          print('REPO_SIZE_KB_AFTER',api('GET',f'repos/{repo}')['size'],flush=True)
-          PY
+            git clone --depth 1 --filter=blob:none --no-checkout https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git repo
+            cd repo && git ls-tree -r -z HEAD > ../entries.bin && git rev-parse HEAD > ../head.txt && cd ..
+            python3 - <<'PY'
+            import os,json,urllib.request,collections,subprocess,sys
+            repo=os.environ['GITHUB_REPOSITORY']; tok=os.environ['GH_TOKEN']; n=int(os.environ['DELETE_COUNT'])
+            head=open('head.txt').read().strip()
+            def get(p):
+             r=urllib.request.Request('https://api.github.com/'+p,headers={'Authorization':'Bearer '+tok})
+             with urllib.request.urlopen(r,timeout=60) as x: return json.load(x)
+            print('HEAD',head,'DELETE_COUNT',n,flush=True)
+            print('REPO_SIZE_KB_BEFORE',get('repos/'+repo)['size'],flush=True)
+            raw=open('entries.bin','rb').read().split(b'\0')
+            paths=[]
+            for e in raw:
+             if not e: continue
+             meta,path=e.split(b'\t',1)
+             if meta.split()[1]==b'blob': paths.append(path.decode('utf-8','surrogateescape'))
+            print('TOTAL_BLOBS',len(paths),flush=True)
+            print('TOP_SEGMENTS',collections.Counter(p.split('/')[0] for p in paths).most_common(40),flush=True)
+            order=['batch-12','batch-13','batch-14','batch-15','batch-16','batch-17','batch-18','batch-19','batch-20','g6-','g5-','g4-','g3-','g1-']
+            def rank(p):
+             segs=p.split('/'); low=p.lower()
+             if '.github' in segs or 'hero-final' in low or 'detail' in low or 'video' in low or 'prep' in low: return None
+             if any(s=='g2' or s.startswith('g2-') or s.startswith('tmp') for s in segs): return None
+             for i,pre in enumerate(order):
+              if any(s==pre.rstrip('-') or s.startswith(pre) for s in segs): return i
+             return None
+            cand=sorted([p for p in paths if rank(p) is not None],key=lambda p:(rank(p),p))
+            dele=cand[:n]
+            print('CANDIDATES',len(cand),'DELETED',len(dele),'KEPT',len(paths)-len(dele),flush=True)
+            print('BY_PREFIX',dict(collections.Counter(order[rank(p)] for p in dele)),flush=True)
+            print('FIRST',dele[0] if dele else '','LAST',dele[-1] if dele else '',flush=True)
+            os.chdir('repo')
+            subprocess.run(['git','read-tree','HEAD'],check=True)
+            for i in range(0,len(dele),1000):
+             subprocess.run(['git','rm','-r','--cached','--quiet','--ignore-unmatch','--']+dele[i:i+1000],check=True)
+             if i%20000==0: print('RM_PROGRESS',i,flush=True)
+            tree=subprocess.check_output(['git','write-tree'],text=True).strip()
+            env=dict(os.environ,GIT_AUTHOR_NAME='cleanup11',GIT_AUTHOR_EMAIL='cleanup11@users.noreply.github.com',GIT_COMMITTER_NAME='cleanup11',GIT_COMMITTER_EMAIL='cleanup11@users.noreply.github.com')
+            commit=subprocess.check_output(['git','commit-tree',tree,'-m','cleanup11 squash delete oldest listed'],text=True,env=env).strip()
+            print('NEW_TREE',tree,'NEW_COMMIT',commit,flush=True)
+            r=subprocess.run(['git','push','--force','origin',commit+':refs/heads/main'],capture_output=True,text=True)
+            print('PUSH_STDOUT',r.stdout[-2000:],flush=True)
+            print('PUSH_STDERR',r.stderr[-4000:],flush=True)
+            print('PUSH_OK' if r.returncode==0 else 'PUSH_FAIL',r.returncode,flush=True)
+            if r.returncode!=0: sys.exit(1)
+            print('VERIFY_REMOTE',subprocess.check_output(['git','ls-remote','origin','refs/heads/main'],text=True).strip(),flush=True)
+            os.chdir('..')
+            print('REPO_SIZE_KB_AFTER',get('repos/'+repo)['size'],flush=True)
+            PY
