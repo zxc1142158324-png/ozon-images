@@ -18,8 +18,8 @@ jobs:
           set -eu; date -u; gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB=\(.size)"'
           git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
           cd repo; git ls-tree -r HEAD > /tmp/tree.txt; echo "FILES=$(wc -l < /tmp/tree.txt) HEAD=$(git rev-parse HEAD)"
-          git fetch --unshallow --filter=blob:none origin main; echo "COMMITS=$(git rev-list --count HEAD)"
-          git log --reverse --diff-filter=A --format= --name-only --no-renames HEAD > /tmp/added.txt; date -u
+          git fetch --filter=blob:none origin 'refs/tags/tmp-20261224-morvn-shop-w1b:refs/tags/tmp-20261224-morvn-shop-w1b'; echo "COMMITS=$(git rev-list --count tmp-20261224-morvn-shop-w1b)"
+          git log --reverse --diff-filter=A --format= --name-only --no-renames tmp-20261224-morvn-shop-w1b > /tmp/added.txt; date -u
           python3 - <<'PY'
           import base64,hashlib,os,struct,subprocess,sys,time,urllib.request,zlib
           def out(*a): return subprocess.check_output(a).decode().strip()
@@ -76,7 +76,7 @@ jobs:
              if o:
               m=o.split('\t')[0].split(); entries[path]=(m[0],m[2])
            parent=latest; return True
-          def build():
+          unsent={}          def build():
            root={}
            for path,(mode,sha) in entries.items():
             parts=path.split('/'); node=root
@@ -97,14 +97,14 @@ jobs:
            for sha in missing:
             d=f'.git/objects/{sha[:2]}'; os.makedirs(d,exist_ok=True); fn=f'{d}/{sha[2:]}'; data=b'tree '+str(len(trees[sha])).encode()+b'\0'+trees[sha]
             if not os.path.exists(fn): open(fn,'wb').write(zlib.compress(data,1)); os.chmod(fn,0o444)
-           print('build root',root_sha,'trees',len(trees),'missing',len(missing),'files',len(entries),flush=True)
-           return root_sha,[(2,trees[s]) for s in missing]
+           print('build root',root_sha,'root_missing',root_sha in missing,'trees',len(trees),'missing',len(missing),'files',len(entries),flush=True)
+           for s in missing: unsent[s]=trees[s]           return root_sha,[(2,b) for b in unsent.values()]
           def push_commit(tree,parents,msg,extra_objects,old_ref):
            args=['git','commit-tree',tree]
            for par in parents: args+=['-p',par]
            args+=['-m',msg]; new=out(*args); body=subprocess.check_output(['git','cat-file','commit',new])
            print('commit',new,'parents',parents,'old_ref',old_ref,flush=True)
-           rc=manual_push([(old_ref,new,'refs/heads/main')],[(1,body)]+extra_objects); print('push rc',rc,flush=True); return new,rc
+           rc=manual_push([(old_ref,new,'refs/heads/main')],[(1,body)]+extra_objects); print('push rc',rc,flush=True)           if rc==0: unsent.clear()           return new,rc
           while merge_concurrent(): pass
           tree=out('git','rev-parse',parent+'^{tree}')
           new,rc=push_commit(tree,[],'Squash history preserving current paths',[],parent)
