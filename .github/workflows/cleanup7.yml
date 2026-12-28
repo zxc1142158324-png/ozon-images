@@ -1,0 +1,92 @@
+name: cleanup7
+on:
+  workflow_dispatch:
+    inputs:
+      delete_count:
+        default: '76518'
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DELETE_COUNT: ${{ inputs.delete_count }}
+        run: |
+          set -eu; date -u; gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB=\(.size)"'
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo; git ls-tree -r HEAD > /tmp/tree.txt; echo "FILES=$(wc -l < /tmp/tree.txt) HEAD=$(git rev-parse HEAD) TREE=$(git rev-parse HEAD^{tree})"
+          git fetch --unshallow --filter=blob:none origin main; echo "COMMITS=$(git rev-list --count HEAD)"
+          git log --reverse --diff-filter=A --format= --name-only --no-renames HEAD > /tmp/added.txt; date -u
+          python3 - <<'PY'
+          import json,os,subprocess,sys,time,urllib.request,urllib.error,concurrent.futures
+          repo=os.environ['GITHUB_REPOSITORY']; token=os.environ['GH_TOKEN']
+          def api(method,path,data=None):
+           for a in range(5):
+            try:
+             req=urllib.request.Request('https://api.github.com/repos/'+repo+path,method=method,data=json.dumps(data).encode() if data is not None else None,headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','Content-Type':'application/json'})
+             with urllib.request.urlopen(req,timeout=180) as r: return json.load(r)
+            except urllib.error.HTTPError as e:
+             body=e.read().decode()[:500]; print('API',method,path,e.code,body,flush=True)
+             if e.code in (403,429,500,502,503) and a<4: time.sleep(10*(a+1)); continue
+             raise
+          def out(*a): return subprocess.check_output(a).decode().strip()
+          old_entries={}
+          for line in open('/tmp/tree.txt',errors='surrogateescape'):
+           meta,path=line.rstrip('\n').split('\t',1); m=meta.split(); old_entries[path]=(m[0],m[1],m[2])
+          entries=dict(old_entries)
+          keep=('hero-final','detail','video','g2-'); ext=('.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif')
+          seen=set(); cand=[]
+          for p in open('/tmp/added.txt',errors='surrogateescape'):
+           p=p.strip(); low=p.lower()
+           if not p or p in seen: continue
+           seen.add(p)
+           if p in entries and low.endswith(ext) and not low.startswith('.github/') and not any(k in low for k in keep): cand.append(p)
+          n=int(os.environ['DELETE_COUNT']); delete=set(cand[:n])
+          obsolete={'.github/workflows/'+x for x in ['cleanup-oldest.yml','diag-cleanup.yml','diag2.yml','cleanup2.yml','cleanup3.yml','cleanup4.yml','cleanup5.yml','cleanup6.yml','cleanup7.yml']}
+          for p in list(entries):
+           if p in delete or p in obsolete: del entries[p]
+          print('CAND',len(cand),'DELETE',len(delete),'REMAIN',len(entries),flush=True)
+          old=out('git','rev-parse','HEAD')
+          for attempt in range(1,8):
+           subprocess.run(['git','fetch','--filter=blob:none','origin','main'],check=True); latest=out('git','rev-parse','FETCH_HEAD')
+           if latest!=old:
+            print('concurrent',old,latest,flush=True)
+            diff=subprocess.check_output(['git','diff','--name-status','--no-renames',old,latest]).decode('utf-8','surrogateescape'); print(diff,flush=True)
+            for line in diff.splitlines():
+             parts=line.split('\t'); st,path=parts[0],parts[-1]
+             if st=='D': entries.pop(path,None); old_entries.pop(path,None)
+             else:
+              o=subprocess.check_output(['git','ls-tree',latest,'--',path]).decode('utf-8','surrogateescape').strip()
+              if o:
+               m=o.split('\t')[0].split(); entries[path]=(m[0],m[1],m[2]); old_entries[path]=(m[0],m[1],m[2])
+            old=latest; continue
+           base_tree=out('git','rev-parse',old+'^{tree}')
+           changes=[]
+           for p,(mode,typ,sha) in old_entries.items():
+            if p not in entries: changes.append({'path':p,'mode':mode,'type':typ,'sha':None})
+           for p,(mode,typ,sha) in entries.items():
+            if old_entries.get(p)!=(mode,typ,sha): changes.append({'path':p,'mode':mode,'type':typ,'sha':sha})
+           print('attempt',attempt,'OLD',old,'BASE_TREE',base_tree,'CHANGES',len(changes),flush=True)
+           cur=base_tree
+           for i in range(0,len(changes),4000):
+            batch=changes[i:i+4000]; t=time.time(); resp=api('POST','/git/trees',{'base_tree':cur,'tree':batch}); cur=resp['sha']; print('tree batch',i,len(batch),'->',cur,'sec',round(time.time()-t,1),flush=True)
+           commit=api('POST','/git/commits',{'message':'Squash history and delete oldest 25GB images to free quota','tree':cur,'parents':[]}); new=commit['sha']; print('NEW_COMMIT',new,flush=True)
+           ref=api('GET','/git/ref/heads/main'); print('REF_BEFORE_PATCH',ref['object']['sha'],flush=True)
+           if ref['object']['sha']!=old: continue
+           api('PATCH','/git/refs/heads/main',{'sha':new,'force':True}); print('MAIN_PATCH_OK',flush=True); break
+          else: sys.exit('TOO_MANY')
+          tags=[]
+          for line in subprocess.check_output(['git','ls-remote','--tags','origin']).decode().splitlines():
+           sha,refname=line.split()
+           if not refname.endswith('^{}'): tags.append(refname)
+          print('TAGS',len(tags),flush=True)
+          def retag(refname):
+           api('PATCH','/git/refs/'+refname[5:],{'sha':new,'force':True}); return refname
+          with concurrent.futures.ThreadPoolExecutor(8) as ex:
+           for r in ex.map(retag,tags): pass
+          print('RETAG_OK',flush=True)
+          PY
+          git ls-remote origin main; gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB_AFTER=\(.size)"' || true; date -u
