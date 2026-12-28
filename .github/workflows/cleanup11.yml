@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       delete_count:
-        default: '80000'
+        default: '120000'
 permissions:
   contents: write
 jobs:
@@ -15,8 +15,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DELETE_COUNT: ${{ inputs.delete_count }}
         run: |
-          git clone --depth 1 --filter=blob:none --no-checkout https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git repo
-          cd repo && git ls-tree -r -l HEAD > ../tree.txt && git rev-parse HEAD > ../head.txt && git rev-parse 'HEAD^{tree}' > ../basetree.txt && cd ..
+          git clone --depth 1 --filter=tree:0 --no-checkout https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git repo
+          cd repo && git ls-tree HEAD > ../tree.txt && git rev-parse HEAD > ../head.txt && git rev-parse 'HEAD^{tree}' > ../basetree.txt && cd ..
           python3 - <<'PY'
           import os,json,urllib.request,urllib.error,time,collections
           repo=os.environ['GITHUB_REPOSITORY']; tok=os.environ['GH_TOKEN']; n=int(os.environ['DELETE_COUNT'])
@@ -31,26 +31,22 @@ jobs:
                       print('API_FAIL',m,p,e.code,e.read().decode()[:1000],'try',a,flush=True)
                       if e.code<500 or a==4: raise
                       time.sleep(5*(a+1))
+          print('REPO_SIZE_KB_BEFORE',api('GET',f'repos/{repo}')['size'],flush=True)
           es=[]
           for line in open('tree.txt',encoding='utf-8',errors='surrogateescape'):
               meta,path=line.rstrip('\n').split('\t',1); parts=meta.split()
-              if len(parts)==4 and parts[1]=='blob': es.append({'mode':parts[0],'sha':parts[2],'size':int(parts[3]) if parts[3].isdigit() else 0,'path':path})
-          print('ENTRIES',len(es),'TOTAL_BYTES',sum(e['size'] for e in es),flush=True)
+              if len(parts)==3 and parts[1]=='blob': es.append({'mode':parts[0],'sha':parts[2],'path':path})
+          print('ROOT_BLOBS',len(es),flush=True)
           order=['batch-12','batch-13','batch-14','batch-15','batch-16','batch-17','batch-18','batch-19','batch-20','g6-','g5-','g4-','g3-','g1-']
           def rank(p):
               for i,k in enumerate(order):
                   if p.startswith(k): return i
               return 99
-          def prot(p): return p.startswith('.github/') or p.startswith('g2-') or 'hero-final' in p or 'detail' in p or 'video' in p
+          def prot(p): return p.startswith('g2-') or 'hero-final' in p or 'detail' in p or 'video' in p
           cand=sorted([e for e in es if rank(e['path'])<99 and not prot(e['path'])],key=lambda e:(rank(e['path']),e['path']))
-          dele=cand[:n]
-          by=collections.Counter(); byb=collections.Counter()
-          for e in dele:
-              k=order[rank(e['path'])]; by[k]+=1; byb[k]+=e['size']
-          print('CANDIDATES',len(cand),sum(e['size'] for e in cand),'PROTECTED_OR_OTHER',len(es)-len(cand),flush=True)
-          print('DELETED',len(dele),sum(e['size'] for e in dele),'BY_PREFIX',dict(by),'BYTES_BY_PREFIX',dict(byb),flush=True)
-          print('FIRST',dele[0]['path'] if dele else '','LAST',dele[-1]['path'] if dele else '',flush=True)
-          print('KEPT',len(es)-len(dele),sum(e['size'] for e in es)-sum(e['size'] for e in dele),flush=True)
+          dele=cand[:n]; by=collections.Counter(order[rank(e['path'])] for e in dele)
+          print('CANDIDATES',len(cand),'DELETED',len(dele),'BY_PREFIX',dict(by),flush=True)
+          print('FIRST',dele[0]['path'] if dele else '','LAST',dele[-1]['path'] if dele else '','KEPT_ROOT',len(es)-len(dele),flush=True)
           cur=base
           for i in range(0,len(dele),4000):
               chunk=dele[i:i+4000]
@@ -62,4 +58,5 @@ jobs:
           ref=api('PATCH',f'repos/{repo}/git/refs/heads/main',{'sha':c['sha'],'force':True})
           print('REF_OK',ref['object']['sha'],flush=True)
           print('VERIFY_HEAD',api('GET',f'repos/{repo}/git/ref/heads/main')['object']['sha'],flush=True)
+          print('REPO_SIZE_KB_AFTER',api('GET',f'repos/{repo}')['size'],flush=True)
           PY
