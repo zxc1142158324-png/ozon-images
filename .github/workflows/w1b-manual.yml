@@ -51,11 +51,11 @@ jobs:
           for attempt in range(1,6):
               git(['fetch','--depth','1','origin','main'])
               head=git(['rev-parse','FETCH_HEAD']).stdout.decode().strip()
-              out=git(['ls-tree','-r','-l','-z',head]).stdout; entries={}
+              out=git(['ls-tree','-r','-z',head]).stdout; entries={}
               for rec in out.split(b'\0'):
                   if not rec: continue
                   meta,path=rec.split(b'\t',1); p=meta.split()
-                  entries[path.decode()]=(p[0].decode(),p[2].decode(),int(p[3]) if p[3]!=b'-' else 0)
+                  entries[path.decode()]=(p[0].decode(),p[2].decode(),0)
               print('ATTEMPT',attempt,'HEAD',head,'ENTRIES',len(entries),flush=True)
               out=git(['ls-tree','-r','-t','-z',head]).stdout; tree_shas=set()
               for rec in out.split(b'\0'):
@@ -69,11 +69,8 @@ jobs:
                   for i,prefix in enumerate(['batch-12','batch-13','batch-14','batch-15','batch-16','batch-17','batch-18','batch-19','batch-20','g6-','g6_','g5-','g4-','g3-','g1-']):
                       if top.startswith(prefix): return (i,p)
                   return (99,p)
-              cands.sort(key=rank); deleted=[]; del_bytes=0
-              for p in cands:
-                  if del_bytes>=2000000000: break
-                  deleted.append(p); del_bytes+=entries[p][2]
-              print('DELETE_CANDIDATES',len(deleted),del_bytes,deleted[:5],flush=True)
+              cands.sort(key=rank); deleted=cands[:6000]; del_bytes=0
+              print('DELETE_CANDIDATES',len(deleted),deleted[:5],flush=True)
               for p in deleted: entries.pop(p,None)
               wf=[p for p in list(entries) if p.startswith('.github/workflows/') and (os.path.basename(p).startswith('cleanup') or os.path.basename(p).startswith('diag') or os.path.basename(p) in ('w1b-manual.yml','tmp-20261224-morvn-shop-w1b.yml'))]
               print('DELETE_WORKFLOWS',wf,flush=True)
@@ -105,7 +102,7 @@ jobs:
               ok,resp=manual_push(head,commit,objects)
               print('MANUAL_PUSH_OK',ok,flush=True)
               if ok:
-                  print('W1B_PUSH_OK',commit,'deleted',len(deleted),del_bytes,flush=True); break
+                  print('W1B_PUSH_OK',commit,'deleted',len(deleted),flush=True); break
               if b'non-fast-forward' in resp or b'fetch first' in resp:
                   print('RETRY_NON_FF',flush=True); continue
               print('W1B_PUSH_FAILED',flush=True); break
