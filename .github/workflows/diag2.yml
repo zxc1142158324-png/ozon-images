@@ -1,0 +1,57 @@
+name: diag2
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo; git ls-tree -z HEAD > /tmp/top.bin; git ls-tree -r --name-only HEAD | wc -l
+          python3 - <<'PY'
+          import collections,json,os,time,urllib.request,urllib.error
+          owner,repo=os.environ['GITHUB_REPOSITORY'].split('/')
+          tops=[]
+          for e in open('/tmp/top.bin','rb').read().split(b'\0'):
+           if e:
+            meta,name=e.split(b'\t',1); m=meta.split(); tops.append((m[1].decode(),m[2].decode(),name.decode()))
+          frag='entries{name type object{... on Blob{byteSize} ... on Tree{entries{name type object{... on Blob{byteSize} ... on Tree{entries{name type object{... on Blob{byteSize}}}}}}}}}'
+          rows=[]; failed=[]
+          def walk(prefix,entries):
+           for en in entries or []:
+            p=prefix+'/'+en['name']; o=en.get('object') or {}
+            if en['type']=='blob': rows.append((p,o.get('byteSize') or 0))
+            elif 'entries' in o: walk(p,o['entries'])
+          def query(chunk):
+           q='query{repository(owner:"%s",name:"%s"){'%(owner,repo)
+           for j,(typ,sha,name) in enumerate(chunk):
+            q+=f't{j}:object(oid:"{sha}"){{... on Tree{{{frag}}}}}' if typ=='tree' else f't{j}:object(oid:"{sha}"){{... on Blob{{byteSize}}}}'
+           q+='}}'
+           for a in range(4):
+            try:
+             req=urllib.request.Request('https://api.github.com/graphql',data=json.dumps({'query':q}).encode(),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'})
+             return json.load(urllib.request.urlopen(req,timeout=60))
+            except Exception as e:
+             print('retry',a,e,flush=True); time.sleep(3*(a+1))
+           return None
+          for i in range(0,len(tops),5):
+           chunk=tops[i:i+5]; resp=query(chunk)
+           if not resp or 'data' not in resp or not resp['data']:
+            failed += [c[2] for c in chunk]; print('FAILED_CHUNK',i,[c[2] for c in chunk],resp,flush=True); continue
+           data=resp['data']['repository']
+           for j,(typ,sha,name) in enumerate(chunk):
+            o=data.get(f't{j}') or {}
+            if typ=='tree': walk(name,o.get('entries'))
+            else: rows.append((name,o.get('byteSize') or 0))
+           if i%200==0: print('chunk',i,'rows',len(rows),'GB',round(sum(s for _,s in rows)/1e9,3),flush=True)
+          total=sum(s for _,s in rows); top=collections.Counter(); topn=collections.Counter()
+          for p,s in rows:
+           t=p.split('/')[0]; top[t]+=s; topn[t]+=1
+          print(f'RESULT FILES={len(rows)} FAILED_TOPS={len(failed)} {failed[:20]} TREE_BYTES={total} TREE_GB={total/1e9:.3f} TREE_GIB={total/2**30:.3f}')
+          for k,v in top.most_common(50): print(f'{v/1e9:.3f}GB {topn[k]} {k}')
+          PY
