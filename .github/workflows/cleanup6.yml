@@ -22,7 +22,7 @@ jobs:
           git log --reverse --diff-filter=A --format= --name-only --no-renames HEAD > /tmp/added.txt; date -u
           python3 - <<'PY'
           import hashlib,os,subprocess,time,zlib,sys
-          def run(*a,**k): return subprocess.run(a,check=True,**k)
+          def run(*a,**k): return subprocess.run(a[0] if len(a)==1 and isinstance(a[0],list) else a,check=True,**k)
           def out(*a): return subprocess.check_output(a).decode().strip()
           entries={}
           for line in open('/tmp/tree.txt',errors='surrogateescape'):
@@ -97,7 +97,7 @@ jobs:
            sha,ref=line.split(); 
            if not ref.endswith('^{}'): tags.append(ref)
           print('TAGS',len(tags),flush=True)
-          run('git','-c','pack.window=0','push','--force','origin']+[new+':'+t for t in tags])
+          run(['git','-c','pack.window=0','push','--force','origin']+[new+':'+t for t in tags])
           print('RETAG_OK',flush=True)
           PY
           git ls-remote origin main; gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB_AFTER=\(.size)"' || true; date -u
