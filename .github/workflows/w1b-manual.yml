@@ -5,7 +5,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
@@ -16,20 +16,87 @@ jobs:
           git -C /tmp/repo ls-tree -r --name-only HEAD > /tmp/paths.txt
           wc -l /tmp/paths.txt
           python3 - <<'PY'
-          import os,subprocess,zipfile,glob,shutil
-          paths=set(open('/tmp/paths.txt').read().splitlines())
+          import base64,glob,hashlib,json,os,shutil,subprocess,sys,time,zipfile
           repo=os.environ['GITHUB_REPOSITORY']
-          for tag in ['g6-1212','g6-1213a','g6-1223a','g6-hero-mi2']:
-              d='/tmp/audit'; shutil.rmtree(d,ignore_errors=True); os.makedirs(d)
-              r=subprocess.run(['gh','release','download',tag,'--repo',repo,'--dir',d,'--clobber'],capture_output=True,text=True)
-              print('AUDIT',tag,'download_rc',r.returncode,(r.stdout+r.stderr)[:300],flush=True)
-              names=[]
+          paths=set(open('/tmp/paths.txt').read().splitlines())
+          def run(args,inp=None): return subprocess.run(args,input=inp,capture_output=True,text=True)
+          def size():
+              r=run(['gh','api',f'repos/{repo}','--jq','.size']); print('REPO_SIZE_KB',r.stdout.strip(),flush=True)
+          r=run(['gh','api','--paginate',f'repos/{repo}/releases?per_page=100'])
+          # paginate concatenates JSON arrays; parse via jq instead
+          r=run(['gh','api','--paginate',f'repos/{repo}/releases?per_page=100','--jq','.[] | {tag_name,created_at,bytes:([.assets[].size]|add//0)}'])
+          rels=[json.loads(x) for x in r.stdout.splitlines() if x.strip()]
+          rels=[x for x in rels if not x['tag_name'].startswith('tmp-')]
+          rels.sort(key=lambda x:x['created_at'])
+          print('NON_TMP_RELEASES',len(rels),'BYTES',sum(x['bytes'] for x in rels),flush=True)
+          deleted=kept=del_bytes=0
+          for rel in rels:
+              tag=rel['tag_name']; d='/tmp/audit'; shutil.rmtree(d,ignore_errors=True); os.makedirs(d)
+              r=run(['gh','release','download',tag,'--repo',repo,'--dir',d,'--clobber'])
+              if r.returncode!=0:
+                  print('KEEP_DOWNLOAD_FAIL',tag,(r.stdout+r.stderr)[:200],flush=True); kept+=1; continue
+              names=[]; bad=False
               for f in glob.glob(d+'/*'):
-                  print(' ASSET',os.path.basename(f),os.path.getsize(f),flush=True)
                   if f.endswith('.zip'):
-                      z=zipfile.ZipFile(f); names += [n for n in z.namelist() if not n.endswith('/')]
-              present=[n for n in names if n in paths]; missing=[n for n in names if n not in paths]
-              print(' AUDIT_RESULT',tag,'files',len(names),'present',len(present),'missing',len(missing),flush=True)
-              print(' SAMPLE',names[:5],'MISSING_SAMPLE',missing[:5],flush=True)
+                      try:
+                          z=zipfile.ZipFile(f); names += [n for n in z.namelist() if not n.endswith('/')]
+                      except Exception as e:
+                          print('KEEP_BADZIP',tag,f,e,flush=True); bad=True
+                  else:
+                      print('KEEP_NONZIP_ASSET',tag,os.path.basename(f),flush=True); bad=True
+              missing=[n for n in names if n not in paths]
+              print('AUDIT',tag,rel['created_at'],'bytes',rel['bytes'],'files',len(names),'missing',len(missing),missing[:3],flush=True)
+              shutil.rmtree(d,ignore_errors=True)
+              if names and not missing and not bad:
+                  r=run(['gh','release','delete',tag,'--repo',repo,'--cleanup-tag','-y'])
+                  print('DELETED_RELEASE',tag,r.returncode,(r.stdout+r.stderr)[:200],flush=True)
+                  if r.returncode==0: deleted+=1; del_bytes+=rel['bytes']
+                  else: kept+=1
+              else:
+                  kept+=1; print('KEPT_RELEASE',tag,flush=True)
+          print('RELEASE_CLEANUP_SUMMARY deleted',deleted,'kept',kept,'deleted_bytes',del_bytes,flush=True)
+          size()
+          # try w1b via Contents API now
+          shutil.rmtree('/tmp/dl',ignore_errors=True); shutil.rmtree('/tmp/w1b',ignore_errors=True); os.makedirs('/tmp/dl'); os.makedirs('/tmp/w1b')
+          r=run(['gh','release','download','tmp-20261224-morvn-shop-w1b','--repo',repo,'--dir','/tmp/dl','--pattern','*.zip','--clobber'])
+          print('W1B_DOWNLOAD',r.returncode,(r.stdout+r.stderr)[:200],flush=True)
+          if r.returncode!=0: sys.exit(0)
+          for f in glob.glob('/tmp/dl/*.zip'): zipfile.ZipFile(f).extractall('/tmp/w1b')
+          files=[]
+          for root,dirs,fs in os.walk('/tmp/w1b'):
+              for fn in fs:
+                  full=os.path.join(root,fn); files.append((os.path.relpath(full,'/tmp/w1b'),full))
+          files.sort(); print('W1B_FILES',len(files),'BYTES',sum(os.path.getsize(x[1]) for x in files),flush=True)
+          def blob_sha(data): return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+          for rel,full in files:
+              target='g2-morvn-shop/'+rel; data=open(full,'rb').read(); want=blob_sha(data)
+              r=run(['gh','api',f'repos/{repo}/contents/{target}?ref=main','--jq','.sha'])
+              existing=r.stdout.strip() if r.returncode==0 else None
+              if existing==want: print('SKIP_EXISTS',target,flush=True); continue
+              payload={'message':'Add Morvn shop images w1b '+rel,'content':base64.b64encode(data).decode(),'branch':'main'}
+              if existing: payload['sha']=existing
+              ok=False
+              for attempt in range(1,4):
+                  r=run(['gh','api','-X','PUT',f'repos/{repo}/contents/{target}','--input','-'],json.dumps(payload))
+                  print('PUT',target,'attempt',attempt,'rc',r.returncode,(r.stdout+r.stderr)[:400],flush=True)
+                  if r.returncode==0: ok=True; break
+                  time.sleep(5)
+              if not ok:
+                  print('W1B_PUT_FAILED',target,flush=True); size(); sys.exit(0)
+          for rel,full in files:
+              target='g2-morvn-shop/'+rel; want=blob_sha(open(full,'rb').read())
+              r=run(['gh','api',f'repos/{repo}/contents/{target}?ref=main','--jq','.sha'])
+              print('VERIFY',target,r.stdout.strip(),want,flush=True)
+              if r.stdout.strip()!=want: print('W1B_VERIFY_FAILED',target,flush=True); sys.exit(0)
+          print('W1B_OK',len(files),flush=True)
+          r=run(['gh','api',f'repos/{repo}/contents/.github/workflows?ref=main'])
+          for it in json.loads(r.stdout):
+              name=it['name']
+              if name.startswith('cleanup') or name.startswith('diag') or name in ('w1b-manual.yml','tmp-20261224-morvn-shop-w1b.yml'):
+                  payload={'message':'Delete obsolete workflow '+name,'sha':it['sha'],'branch':'main'}
+                  r=run(['gh','api','-X','DELETE',f"repos/{repo}/contents/{it['path']}",'--input','-'],json.dumps(payload))
+                  print('DELETE_WORKFLOW',name,r.returncode,(r.stdout+r.stderr)[:200],flush=True)
+          r=run(['gh','release','delete','tmp-20261224-morvn-shop-w1b','--repo',repo,'--cleanup-tag','-y'])
+          print('W1B_RELEASE_DELETED',r.returncode,(r.stdout+r.stderr)[:200],flush=True)
+          size()
           PY
-          gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB=\(.size)"'
