@@ -1,0 +1,115 @@
+name: diag-cleanup
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        default: 'diag'
+      delete_gb:
+        default: '0'
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: diag or squash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          DELETE_GB: ${{ inputs.delete_gb }}
+        run: |
+          set -euo pipefail
+          echo "MODE=$MODE DELETE_GB=$DELETE_GB"
+          gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB=\(.size) pushed=\(.pushed_at)"'
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | [.tag_name, (.assets|length), ([.assets[].size]|add//0)] | @tsv' > /tmp/releases.tsv || true
+          echo "RELEASES=$(wc -l < /tmp/releases.tsv) ASSET_BYTES=$(awk '{s+=$3} END{print s+0}' /tmp/releases.tsv)"
+          head -20 /tmp/releases.tsv; tail -20 /tmp/releases.tsv
+          gh api --paginate "repos/$GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name' > /tmp/tags.txt || true
+          echo "TAGS=$(wc -l < /tmp/tags.txt)"; head -5 /tmp/tags.txt; tail -5 /tmp/tags.txt
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo
+          git ls-tree -z HEAD > /tmp/top.bin
+          git ls-tree -r --name-only HEAD > /tmp/allpaths.txt
+          echo "ALL_PATHS=$(wc -l < /tmp/allpaths.txt) HEAD=$(git rev-parse HEAD)"
+          python3 - <<'PY'
+          import collections,json,os,urllib.request
+          owner,repo=os.environ['GITHUB_REPOSITORY'].split('/')
+          tops=[]
+          for e in open('/tmp/top.bin','rb').read().split(b'\0'):
+           if not e: continue
+           meta,name=e.split(b'\t',1); m=meta.split(); tops.append((m[1].decode(),m[2].decode(),name.decode()))
+          print('TOP_ENTRIES',len(tops))
+          frag='entries{name type object{... on Blob{byteSize} ... on Tree{entries{name type object{... on Blob{byteSize} ... on Tree{entries{name type object{... on Blob{byteSize}}}}}}}}}'
+          rows=[]; deep=[]
+          def walk(prefix,entries):
+           for en in entries or []:
+            p=prefix+'/'+en['name']; o=en.get('object') or {}
+            if en['type']=='blob': rows.append((p,o.get('byteSize') or 0))
+            elif 'entries' in o: walk(p,o['entries'])
+            else: deep.append(p)
+          for i in range(0,len(tops),40):
+           chunk=tops[i:i+40]
+           q='query{repository(owner:"%s",name:"%s"){'%(owner,repo)
+           for j,(typ,sha,name) in enumerate(chunk):
+            if typ=='tree': q+=f't{j}:object(oid:"{sha}"){{... on Tree{{{frag}}}}}'
+            else: q+=f't{j}:object(oid:"{sha}"){{... on Blob{{byteSize}}}}'
+           q+='}}'
+           req=urllib.request.Request('https://api.github.com/graphql',data=json.dumps({'query':q}).encode(),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'})
+           resp=json.load(urllib.request.urlopen(req))
+           if 'errors' in resp: print('GQL_ERRORS',resp['errors'][:2])
+           data=resp['data']['repository']
+           for j,(typ,sha,name) in enumerate(chunk):
+            o=data.get(f't{j}') or {}
+            if typ=='tree': walk(name,o.get('entries'))
+            else: rows.append((name,o.get('byteSize') or 0))
+           print('chunk',i,'rows',len(rows),'bytes',sum(s for _,s in rows),flush=True)
+          total=sum(s for _,s in rows); top=collections.Counter(); topn=collections.Counter(); ext=collections.Counter()
+          for p,s in rows:
+           t=p.split('/')[0]; top[t]+=s; topn[t]+=1; ext[os.path.splitext(p)[1].lower()]+=s
+          print(f'FILES_WITH_SIZE={len(rows)} DEEP_UNCOUNTED={len(deep)} {deep[:10]} TREE_BYTES={total} TREE_GB={total/1e9:.3f} TREE_GIB={total/2**30:.3f}')
+          for k,v in top.most_common(40): print(f'{v/1e9:.3f}GB {topn[k]} {k}')
+          print('EXT',[(k,round(v/1e9,3)) for k,v in ext.most_common(10)])
+          open('/tmp/rows.tsv','w').write('\n'.join(f'{s}\t{p}' for p,s in rows))
+          PY
+          if [ "$MODE" = "diag" ]; then echo DIAG_DONE; exit 0; fi
+          if [ "$MODE" != "squash" ]; then echo BAD_MODE; exit 1; fi
+          echo 'Fetching full history trees (blob:none)...'
+          git fetch --unshallow --filter=blob:none origin main
+          git rev-list --count HEAD
+          echo 'Listing oldest added paths...'
+          git log --reverse --diff-filter=A --format= --name-only --no-renames HEAD > /tmp/added.txt
+          wc -l /tmp/added.txt; head -20 /tmp/added.txt
+          python3 - <<'PY'
+          import os
+          rows={}
+          for line in open('/tmp/rows.tsv'):
+           s,p=line.rstrip('\n').split('\t',1); rows[p]=int(s)
+          target=float(os.environ.get('DELETE_GB','0'))*1e9
+          keep=('hero-final','detail','video','g2-')
+          ext=('.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif')
+          seen=set(); sel=[]; total=0
+          for p in open('/tmp/added.txt',errors='ignore'):
+           p=p.strip()
+           if not p or p in seen: continue
+           seen.add(p); low=p.lower()
+           if p not in rows or not low.endswith(ext): continue
+           if low.startswith('.github/') or any(k in low for k in keep): continue
+           sel.append(p); total+=rows[p]
+           if total>=target: break
+          print(f'DELETE_COUNT={len(sel)} DELETE_BYTES={total} DELETE_GB={total/1e9:.3f}')
+          print('FIRST',sel[:10]); print('LAST',sel[-10:])
+          open('/tmp/delete.txt','w').write('\n'.join(sel)+'\n' if sel else '')
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git read-tree HEAD
+          if [ -s /tmp/delete.txt ]; then xargs -d '\n' -a /tmp/delete.txt git rm --cached -q --ignore-unmatch --; fi
+          NEWTREE=$(git write-tree)
+          NEWCOMMIT=$(git commit-tree "$NEWTREE" -m 'Squash history, delete oldest images to free quota')
+          echo "OLD=$(git rev-parse HEAD) NEW=$NEWCOMMIT NEWTREE=$NEWTREE"
+          git diff --shortstat HEAD "$NEWCOMMIT" || true
+          echo "DIFF_FILES=$(git diff --name-only HEAD "$NEWCOMMIT" | wc -l)"
+          git push --force origin "$NEWCOMMIT:main"
+          echo SQUASH_PUSH_OK
+          gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB_AFTER=\(.size)"' || true
