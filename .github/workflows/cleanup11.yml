@@ -1,6 +1,9 @@
 name: cleanup11
 on:
   workflow_dispatch:
+    inputs:
+      delete_count:
+        default: '80000'
 permissions:
   contents: write
 jobs:
@@ -10,43 +13,53 @@ jobs:
       - name: cleanup11
         env:
           GH_TOKEN: ${{ github.token }}
+          DELETE_COUNT: ${{ inputs.delete_count }}
         run: |
+          git clone --depth 1 --filter=blob:none --no-checkout https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git repo
+          cd repo && git ls-tree -r -l HEAD > ../tree.txt && git rev-parse HEAD > ../head.txt && git rev-parse 'HEAD^{tree}' > ../basetree.txt && cd ..
           python3 - <<'PY'
-          import os,json,urllib.request,urllib.error,sys,time
-          repo=os.environ['GITHUB_REPOSITORY']; tok=os.environ['GH_TOKEN']
+          import os,json,urllib.request,urllib.error,time,collections
+          repo=os.environ['GITHUB_REPOSITORY']; tok=os.environ['GH_TOKEN']; n=int(os.environ['DELETE_COUNT'])
+          head=open('head.txt').read().strip(); base=open('basetree.txt').read().strip()
+          print('HEAD',head,'BASE_TREE',base,'DELETE_COUNT',n,flush=True)
           def api(m,p,d=None):
               for a in range(5):
                   r=urllib.request.Request('https://api.github.com/'+p,method=m,data=json.dumps(d).encode() if d is not None else None,headers={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'})
                   try:
                       with urllib.request.urlopen(r) as x: return json.load(x)
                   except urllib.error.HTTPError as e:
-                      body=e.read().decode()[:2000]; print('API_FAIL',m,p,e.code,body,'try',a,flush=True)
+                      print('API_FAIL',m,p,e.code,e.read().decode()[:1000],'try',a,flush=True)
                       if e.code<500 or a==4: raise
                       time.sleep(5*(a+1))
-          head=api('GET',f'repos/{repo}/git/ref/heads/main')['object']['sha']
-          print('HEAD',head,flush=True)
-          tree_sha=api('GET',f'repos/{repo}/git/commits/{head}')['tree']['sha']
-          print('BASE_TREE',tree_sha,flush=True)
-          t=api('GET',f'repos/{repo}/git/trees/{tree_sha}?recursive=1')
-          es=[e for e in t['tree'] if e['type']=='blob']
-          print('TRUNCATED',t.get('truncated'),'ENTRIES',len(es),'TOTAL_BYTES',sum(e.get('size',0) for e in es),flush=True)
-          if t.get('truncated'): sys.exit('tree truncated, abort')
-          def prot(p): return p.startswith('.github/') or p.startswith('g2-') or 'hero-final' in p or 'detail' in p or 'video' in p
+          es=[]
+          for line in open('tree.txt',encoding='utf-8',errors='surrogateescape'):
+              meta,path=line.rstrip('\n').split('\t',1); parts=meta.split()
+              if len(parts)==4 and parts[1]=='blob': es.append({'mode':parts[0],'sha':parts[2],'size':int(parts[3]) if parts[3].isdigit() else 0,'path':path})
+          print('ENTRIES',len(es),'TOTAL_BYTES',sum(e['size'] for e in es),flush=True)
+          order=['batch-12','batch-13','batch-14','batch-15','batch-16','batch-17','batch-18','batch-19','batch-20','g6-','g5-','g4-','g3-','g1-']
           def rank(p):
-              for i,k in enumerate(['batch-12','batch-13','batch-14','batch-15','batch-16','batch-17','batch-18','batch-19','batch-20','g6-','g5-','g4-','g3-','g1-']):
+              for i,k in enumerate(order):
                   if p.startswith(k): return i
               return 99
-          cand=sorted([e for e in es if not prot(e['path'])],key=lambda e:(rank(e['path']),e['path']))
-          dele=cand[:80000]; ds=set(e['path'] for e in dele); kept=[e for e in es if e['path'] not in ds]
-          print('PROTECTED',len(es)-len(cand),sum(e.get('size',0) for e in es if prot(e['path'])),'CANDIDATES',len(cand),sum(e.get('size',0) for e in cand),flush=True)
-          print('DELETED',len(dele),sum(e.get('size',0) for e in dele),'FIRST',dele[0]['path'] if dele else '','LAST',dele[-1]['path'] if dele else '',flush=True)
-          print('KEPT',len(kept),sum(e.get('size',0) for e in kept),flush=True)
-          tree=api('POST',f'repos/{repo}/git/trees',{'tree':[{'path':e['path'],'mode':e['mode'],'type':'blob','sha':e['sha']} for e in kept]})
-          print('TREE_OK',tree['sha'],flush=True)
-          c=api('POST',f'repos/{repo}/git/commits',{'message':'cleanup11 squash delete oldest','tree':tree['sha'],'parents':[]})
+          def prot(p): return p.startswith('.github/') or p.startswith('g2-') or 'hero-final' in p or 'detail' in p or 'video' in p
+          cand=sorted([e for e in es if rank(e['path'])<99 and not prot(e['path'])],key=lambda e:(rank(e['path']),e['path']))
+          dele=cand[:n]
+          by=collections.Counter(); byb=collections.Counter()
+          for e in dele:
+              k=order[rank(e['path'])]; by[k]+=1; byb[k]+=e['size']
+          print('CANDIDATES',len(cand),sum(e['size'] for e in cand),'PROTECTED_OR_OTHER',len(es)-len(cand),flush=True)
+          print('DELETED',len(dele),sum(e['size'] for e in dele),'BY_PREFIX',dict(by),'BYTES_BY_PREFIX',dict(byb),flush=True)
+          print('FIRST',dele[0]['path'] if dele else '','LAST',dele[-1]['path'] if dele else '',flush=True)
+          print('KEPT',len(es)-len(dele),sum(e['size'] for e in es)-sum(e['size'] for e in dele),flush=True)
+          cur=base
+          for i in range(0,len(dele),4000):
+              chunk=dele[i:i+4000]
+              cur=api('POST',f'repos/{repo}/git/trees',{'base_tree':cur,'tree':[{'path':e['path'],'mode':e['mode'],'type':'blob','sha':None} for e in chunk]})['sha']
+              print('TREE_CHUNK',i+len(chunk),cur,flush=True)
+          print('TREE_OK',cur,flush=True)
+          c=api('POST',f'repos/{repo}/git/commits',{'message':'cleanup11 squash delete oldest listed','tree':cur,'parents':[]})
           print('COMMIT_OK',c['sha'],flush=True)
           ref=api('PATCH',f'repos/{repo}/git/refs/heads/main',{'sha':c['sha'],'force':True})
           print('REF_OK',ref['object']['sha'],flush=True)
-          v=api('GET',f'repos/{repo}/git/ref/heads/main')
-          print('VERIFY_HEAD',v['object']['sha'],flush=True)
+          print('VERIFY_HEAD',api('GET',f'repos/{repo}/git/ref/heads/main')['object']['sha'],flush=True)
           PY
