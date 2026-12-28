@@ -56,7 +56,7 @@ jobs:
             body=b''.join(f"{mode} {name}".encode('utf-8','surrogateescape')+b'\0'+bytes.fromhex(sha) for _,mode,name,sha in items)
             data=b'tree '+str(len(body)).encode()+b'\0'+body; sha=hashlib.sha1(data).hexdigest(); trees[sha]=data; return sha
            root_sha=rec(root); print('TREES',len(trees),'ROOT',root_sha,flush=True)
-           p=subprocess.run(['git','cat-file','--batch-check=%(objectname) %(objecttype)'],input='\n'.join(trees).encode(),stdout=subprocess.PIPE)
+           p=subprocess.run(['git','cat-file','--batch-check=%(objectname) %(objecttype)'],input='\n'.join(trees).encode(),stdout=subprocess.PIPE,env=dict(os.environ,GIT_NO_LAZY_FETCH='1'))
            missing=[l.split()[0] for l in p.stdout.decode().splitlines() if l.endswith('missing')]
            print('MISSING_TREES',len(missing),flush=True)
            for sha in missing:
@@ -83,7 +83,7 @@ jobs:
            cnt=subprocess.check_output(['git','ls-tree','-r','--name-only',root_sha]).count(b'\n'); print('NEW_FILES',cnt,flush=True)
            new=out('git','commit-tree',root_sha,'-m','Squash history and delete oldest 25GB images to free quota')
            print('attempt',attempt,'OLD',old,'NEW',new,flush=True)
-           env=dict(os.environ,GIT_NO_LAZY_FETCH='1')
+           env=dict(os.environ)
            r=subprocess.run(['git','-c','pack.window=0','-c','pack.depth=0','push','--force-with-lease=main:'+old,'origin',new+':main'],env=env)
            print('push rc',r.returncode,flush=True)
            if r.returncode==0: break
