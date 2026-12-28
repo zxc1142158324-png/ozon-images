@@ -48,8 +48,8 @@ jobs:
             if en['type']=='blob': rows.append((p,o.get('byteSize') or 0))
             elif 'entries' in o: walk(p,o['entries'])
             else: deep.append(p)
-          for i in range(0,len(tops),40):
-           chunk=tops[i:i+40]
+          for i in range(0,len(tops),5):
+           chunk=tops[i:i+5]
            q='query{repository(owner:"%s",name:"%s"){'%(owner,repo)
            for j,(typ,sha,name) in enumerate(chunk):
             if typ=='tree': q+=f't{j}:object(oid:"{sha}"){{... on Tree{{{frag}}}}}'
