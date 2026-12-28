@@ -5,112 +5,65 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -eu; date -u; gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB=\(.size)"'
-          mkdir -p /tmp/dl; gh release download tmp-20261224-morvn-shop-w1b --repo "$GITHUB_REPOSITORY" --dir /tmp/dl --pattern '*.zip' --clobber; ls -lh /tmp/dl; mkdir -p /tmp/w1b; unzip -oq /tmp/dl/*.zip -d /tmp/w1b; find /tmp/w1b -type f | sort | head -100; find /tmp/w1b -type f | wc -l; du -sh /tmp/w1b
-          git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
-          cd repo; git ls-tree -r HEAD > /tmp/tree.txt; echo "FILES=$(wc -l < /tmp/tree.txt) HEAD=$(git rev-parse HEAD)"
+          set -eu; date -u
+          gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB=\(.size)"'
+          echo RELEASES_BEGIN
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | [.tag_name,.created_at,([.assets[].size]|add//0)] | @tsv' | sort -k2
+          echo RELEASES_END
+          mkdir -p /tmp/dl /tmp/w1b
+          gh release download tmp-20261224-morvn-shop-w1b --repo "$GITHUB_REPOSITORY" --dir /tmp/dl --pattern '*.zip' --clobber
+          unzip -oq /tmp/dl/*.zip -d /tmp/w1b
+          find /tmp/w1b -type f | sort
           python3 - <<'PY'
-          import base64,hashlib,os,struct,subprocess,sys,time,urllib.request,zlib
-          def out(*a): return subprocess.check_output(a).decode().strip()
-          entries={}
-          for line in open('/tmp/tree.txt',errors='surrogateescape'):
-           meta,path=line.rstrip('\n').split('\t',1); m=meta.split(); entries[path]=(m[0],m[2])
+          import base64,hashlib,json,os,subprocess,sys,time
+          repo=os.environ['GITHUB_REPOSITORY']
+          def gh(args,input_data=None):
+              return subprocess.run(['gh']+args,input=input_data,capture_output=True,text=True)
+          def blob_sha(data): return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
           files=[]
           for root,dirs,fs in os.walk('/tmp/w1b'):
-           for f in fs:
-            full=os.path.join(root,f); rel=os.path.relpath(full,'/tmp/w1b'); files.append((rel,full,os.path.getsize(full)))
-          files.sort(); print('W1B_FILES',len(files),'BYTES',sum(x[2] for x in files),files[:5],flush=True)
-          subprocess.run(['git','config','user.name','github-actions'],check=True); subprocess.run(['git','config','user.email','github-actions@github.com'],check=True)
-          parent=out('git','rev-parse','HEAD'); unsent={}
-          def pkt(d): return b'%04x'%(len(d)+4)+d
-          def manual_push(updates,objects):
-           pack=b'PACK'+struct.pack('>II',2,len(objects))
-           for typ,body in objects:
-            size=len(body); first=(typ<<4)|(size&15); size>>=4; hdr=bytearray()
-            while size:
-             hdr.append(first|0x80); first=size&0x7f; size>>=7
-            hdr.append(first); pack+=bytes(hdr)+zlib.compress(body,1)
-           pack+=hashlib.sha1(pack).digest(); cmds=b''
-           for i,(old,new,ref) in enumerate(updates):
-            line=f'{old} {new} {ref}'.encode()
-            if i==0: line+=b'\0report-status side-band-64k agent=w1b-manual'
-            cmds+=pkt(line+b'\n')
-           auth=base64.b64encode(('x-access-token:'+os.environ['GH_TOKEN']).encode()).decode()
-           req=urllib.request.Request('https://github.com/'+os.environ['GITHUB_REPOSITORY']+'.git/git-receive-pack',data=cmds+b'0000'+pack,headers={'Authorization':'Basic '+auth,'Content-Type':'application/x-git-receive-pack-request','Accept':'application/x-git-receive-pack-result'})
-           try:
-            with urllib.request.urlopen(req,timeout=900) as r: resp=r.read()
-           except Exception as e:
-            print('push http error',e,flush=True); return 1
-           print('pack',len(pack),'objects',len(objects),'resp',resp[:1000],flush=True)
-           return 0 if (b'unpack ok' in resp and b' ng ' not in resp) else 1
-          def merge_concurrent():
-           global parent
-           subprocess.run(['git','fetch','--filter=blob:none','origin','main'],check=True); latest=out('git','rev-parse','FETCH_HEAD')
-           if latest==parent: return False
-           print('concurrent',parent,'->',latest,flush=True)
-           diff=subprocess.check_output(['git','diff','--name-status','--no-renames',parent,latest]).decode('utf-8','surrogateescape'); print(diff[:2000],flush=True)
-           for line in diff.splitlines():
-            parts=line.split('\t'); st,path=parts[0],parts[-1]
-            if st=='D': entries.pop(path,None)
-            else:
-             o=subprocess.check_output(['git','ls-tree',latest,'--',path]).decode('utf-8','surrogateescape').strip()
-             if o:
-              m=o.split('\t')[0].split(); entries[path]=(m[0],m[2])
-           parent=latest; return True
-          def build():
-           root={}
-           for path,(mode,sha) in entries.items():
-            parts=path.split('/'); node=root
-            for part in parts[:-1]: node=node.setdefault(part,{})
-            node[parts[-1]]=(mode,sha)
-           trees={}
-           def rec(node):
-            items=[]
-            for name,val in node.items():
-             if isinstance(val,dict): items.append((name+'/','40000',name,rec(val)))
-             else: items.append((name,val[0],name,val[1]))
-            items.sort(key=lambda x:x[0].encode('utf-8','surrogateescape'))
-            body=b''.join(f"{mode} {name}".encode('utf-8','surrogateescape')+b'\0'+bytes.fromhex(sha) for _,mode,name,sha in items)
-            data=b'tree '+str(len(body)).encode()+b'\0'+body; sha=hashlib.sha1(data).hexdigest(); trees[sha]=body; return sha
-           root_sha=rec(root)
-           parent_trees={l.split()[2] for l in subprocess.check_output(['git','ls-tree','-r','-t',parent]).decode('utf-8','surrogateescape').splitlines() if len(l.split())>2 and l.split()[1]=='tree'}
-           missing=[x for x in trees if x not in parent_trees]
-           for sha in missing:
-            unsent[sha]=trees[sha]; d=f'.git/objects/{sha[:2]}'; os.makedirs(d,exist_ok=True); fn=f'{d}/{sha[2:]}'; data=b'tree '+str(len(trees[sha])).encode()+b'\0'+trees[sha]
-            if not os.path.exists(fn): open(fn,'wb').write(zlib.compress(data,1)); os.chmod(fn,0o444)
-           print('build',root_sha,'missing_trees',len(missing),'unsent',len(unsent),'files',len(entries),flush=True)
-           return root_sha,[(2,b) for b in unsent.values()]
-          def push_commit(tree,msg,extra):
-           new=out('git','commit-tree',tree,'-p',parent,'-m',msg); body=subprocess.check_output(['git','cat-file','commit',new])
-           print('commit',new,'parent',parent,flush=True); rc=manual_push([(parent,new,'refs/heads/main')],[(1,body)]+extra); print('push rc',rc,flush=True)
-           if rc==0: unsent.clear()
-           return new,rc
-          batches=[]; cur=[]; cur_size=0
-          for rel,full,size in files:
-           if cur and cur_size+size>400000: batches.append(cur); cur=[]; cur_size=0
-           cur.append((rel,full,size)); cur_size+=size
-          if cur: batches.append(cur)
-          print('BATCHES',len(batches),flush=True)
-          for bi,batch in enumerate(batches):
-           blob_objs=[]
-           for rel,full,size in batch:
-            data=open(full,'rb').read(); sha=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(); entries[rel]=('100644',sha); blob_objs.append((3,data))
-            d=f'.git/objects/{sha[:2]}'; os.makedirs(d,exist_ok=True); fn=f'{d}/{sha[2:]}'
-            if not os.path.exists(fn): open(fn,'wb').write(zlib.compress(b'blob '+str(len(data)).encode()+b'\0'+data,1)); os.chmod(fn,0o444)
-           if bi==len(batches)-1:
-            entries.pop('.github/workflows/tmp-20261224-morvn-shop-w1b.yml',None); entries.pop('.github/workflows/w1b-manual.yml',None)
-           for attempt in range(6):
-            merge_concurrent(); tree,objs=build(); new,rc=push_commit(tree,f'Add tmp-20261224-morvn-shop-w1b batch {bi+1}/{len(batches)}',objs+blob_objs)
-            if rc==0: parent=new; break
-            print('retry batch',flush=True); time.sleep(3)
-           else: sys.exit(f'W1B_BATCH_{bi}_FAILED')
-           print('W1B_BATCH_OK',bi+1,'/',len(batches),parent,flush=True)
-          print('W1B_OK',parent,flush=True)
+              for f in fs:
+                  full=os.path.join(root,f); rel=os.path.relpath(full,'/tmp/w1b')
+                  files.append((rel,full))
+          files.sort(); print('W1B_FILES',len(files),'BYTES',sum(os.path.getsize(x[1]) for x in files),flush=True)
+          if not files: sys.exit('no files')
+          for rel,full in files:
+              target='g2-morvn-shop/'+rel; data=open(full,'rb').read(); want=blob_sha(data)
+              r=gh(['api',f'repos/{repo}/contents/{target}?ref=main','--jq','.sha'])
+              existing=r.stdout.strip() if r.returncode==0 else None
+              if existing==want:
+                  print('SKIP_EXISTS',target,want,flush=True); continue
+              payload={'message':'Add Morvn shop images w1b '+rel,'content':base64.b64encode(data).decode(),'branch':'main'}
+              if existing: payload['sha']=existing
+              ok=False
+              for attempt in range(1,4):
+                  r=gh(['api','-X','PUT',f'repos/{repo}/contents/{target}','--input','-'],json.dumps(payload))
+                  print('PUT',target,'attempt',attempt,'rc',r.returncode,(r.stdout+r.stderr)[:500],flush=True)
+                  if r.returncode==0: ok=True; break
+                  time.sleep(5)
+              if not ok: sys.exit('PUT_FAILED '+target)
+          for rel,full in files:
+              target='g2-morvn-shop/'+rel; want=blob_sha(open(full,'rb').read())
+              r=gh(['api',f'repos/{repo}/contents/{target}?ref=main','--jq','.sha'])
+              got=r.stdout.strip()
+              print('VERIFY',target,got,want,flush=True)
+              if got!=want: sys.exit('VERIFY_FAILED '+target)
+          print('W1B_OK',len(files),flush=True)
+          # delete obsolete workflow files only after images verified
+          r=gh(['api',f'repos/{repo}/contents/.github/workflows?ref=main'])
+          items=json.loads(r.stdout)
+          for it in items:
+              name=it['name']
+              if name.startswith('cleanup') or name.startswith('diag') or name in ('w1b-manual.yml','tmp-20261224-morvn-shop-w1b.yml'):
+                  payload={'message':'Delete obsolete workflow '+name,'sha':it['sha'],'branch':'main'}
+                  r=gh(['api','-X','DELETE',f"repos/{repo}/contents/{it['path']}",'--input','-'],json.dumps(payload))
+                  print('DELETE_WORKFLOW',name,r.returncode,(r.stdout+r.stderr)[:300],flush=True)
           PY
-          gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB_AFTER=\(.size)"' || true
-          REL_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/tmp-20261224-morvn-shop-w1b" --jq .id); echo "REL_ID=$REL_ID"; gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$REL_ID"; gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/tmp-20261224-morvn-shop-w1b" || true; echo W1B_RELEASE_DELETED; date -u
+          gh release delete tmp-20261224-morvn-shop-w1b --repo "$GITHUB_REPOSITORY" --cleanup-tag -y
+          echo W1B_RELEASE_DELETED
+          gh api "repos/$GITHUB_REPOSITORY" --jq '"REPO_SIZE_KB=\(.size)"'
