@@ -10,7 +10,7 @@ jobs:
   unpack:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+    
       - name: Unpack release assets via GraphQL
         env:
           GH_TOKEN: ${{ github.token }}
