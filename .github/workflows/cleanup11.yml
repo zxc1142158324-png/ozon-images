@@ -35,7 +35,7 @@ jobs:
              (dropped if any(name.startswith(d) for d in drops) else kept).append(ln)
             print('ROOT_ENTRIES',len(lines),'DROPPED_ROOT',[x.split(chr(9),1)[1] for x in dropped],'KEPT_ROOT',len(kept),flush=True)
             os.chdir('repo')
-            newtree=subprocess.check_output(['git','mktree'],input='\n'.join(kept)+'\n',text=True).strip()
+            newtree=subprocess.check_output(['git','mktree','--missing'],input='\n'.join(kept)+'\n',text=True).strip()
             env=dict(os.environ,GIT_AUTHOR_NAME='cleanup11',GIT_AUTHOR_EMAIL='cleanup11@users.noreply.github.com',GIT_COMMITTER_NAME='cleanup11',GIT_COMMITTER_EMAIL='cleanup11@users.noreply.github.com')
             commit=subprocess.check_output(['git','commit-tree',newtree,'-m','cleanup11 squash history'],text=True,env=env).strip()
             print('NEW_TREE',newtree,'NEW_COMMIT',commit,flush=True)
