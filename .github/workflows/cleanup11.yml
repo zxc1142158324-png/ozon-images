@@ -11,7 +11,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-            curl -fsSL -o w1b.zip https://github.com/$GITHUB_REPOSITORY/releases/download/tmp-20261224-morvn-shop-w1b/morvn-shop-w1b.zip
+            curl -fsSL -o w1b.zip https://github.com/$GITHUB_REPOSITORY/releases/download/tmp-20261224-morvn-shop-w1b/tmp-20261224-morvn-shop-w1b.zip
             rm -rf x && mkdir x && unzip -q w1b.zip -d x
             python3 - <<'PY'
             import os,json,base64,urllib.request,urllib.parse,urllib.error,sys
