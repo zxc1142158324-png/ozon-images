@@ -1,0 +1,74 @@
+name: tmp-s377-all5
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          mkdir packs
+          gh release download tmp-s377-all5 --repo "$REPO" --pattern 's377-*.zip' --dir packs
+          ls -l packs
+      - run: |
+          cat > /tmp/up.py <<'PY'
+          import os, json, base64, zipfile, time, urllib.request, urllib.parse
+          TOKEN=os.environ['GH_TOKEN']; REPO=os.environ['REPO']
+          def gql(q,v=None):
+              req=urllib.request.Request('https://api.github.com/graphql',data=json.dumps({'query':q,'variables':v or {}}).encode(),headers={'Authorization':'Bearer '+TOKEN,'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=300) as r: d=json.load(r)
+              if d.get('errors'): raise RuntimeError(str(d['errors'])[:2000])
+              return d['data']
+          def head():
+              o,n=REPO.split('/')
+              return gql('query($o:String!,$n:String!){repository(owner:$o,name:$n){ref(qualifiedName:"refs/heads/main"){target{oid}}}}',{'o':o,'n':n})['repository']['ref']['target']['oid']
+          MUT='mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid}}}'
+          def commit(adds,dels,msg):
+              for i in range(10):
+                  try:
+                      inp={'branch':{'repositoryNameWithOwner':REPO,'branchName':'main'},'expectedHeadOid':head(),'message':{'headline':msg},'fileChanges':{'additions':adds,'deletions':dels}}
+                      oid=gql(MUT,{'input':inp})['createCommitOnBranch']['commit']['oid']
+                      print(msg,oid,flush=True); return oid
+                  except Exception as e:
+                      print('retry',i,msg,str(e)[:500],flush=True); time.sleep(5+i*3)
+              raise RuntimeError('commit failed '+msg)
+          allpaths=[]
+          for zname in sorted(os.listdir('packs')):
+              assert zname.startswith('s377-') and zname.endswith('.zip'),zname
+              slug=zname[5:-4]
+              with zipfile.ZipFile('packs/'+zname) as z:
+                  names=[n for n in z.namelist() if not n.endswith('/') and not os.path.basename(n).startswith('.')]
+                  items=[]
+                  for n in sorted(names):
+                      data=z.read(n); path='g2-%s/%s'%(slug,os.path.basename(n))
+                      items.append((path,data)); allpaths.append(path)
+              print(zname,slug,len(items),'files',sum(len(d) for _,d in items),'bytes',flush=True)
+              chunks=[]; cur=[]; size=0
+              for path,data in items:
+                  if cur and (size+len(data)>4000000 or len(cur)>=15): chunks.append(cur); cur=[]; size=0
+                  cur.append((path,data)); size+=len(data)
+              if cur: chunks.append(cur)
+              for i,ch in enumerate(chunks,1):
+                  adds=[{'path':p,'contents':base64.b64encode(d).decode()} for p,d in ch]
+                  commit(adds,[],'s377 %s chunk %d/%d via release+graphql'%(slug,i,len(chunks)))
+          print('TOTAL',len(allpaths),flush=True)
+          bad=[]
+          for p in allpaths:
+              url='https://raw.githubusercontent.com/%s/main/%s'%(REPO,urllib.parse.quote(p))
+              ok=False
+              for i in range(8):
+                  try:
+                      req=urllib.request.Request(url,method='HEAD')
+                      with urllib.request.urlopen(req,timeout=60) as r:
+                          if r.status==200 and int(r.headers.get('Content-Length','0'))>0: ok=True; break
+                  except Exception as e: time.sleep(5)
+              if not ok: bad.append(p)
+          print('RAW_OK',len(allpaths)-len(bad),'/',len(allpaths),'BAD',bad[:20],flush=True)
+          if bad: raise RuntimeError('raw verify failed')
+          commit([],[{'path':'.github/workflows/tmp-s377-all5.yml'}],'cleanup tmp-s377-all5 workflow')
+          PY
+          python3 /tmp/up.py
+      - run: gh release delete tmp-s377-all5 --repo "$REPO" --cleanup-tag --yes
