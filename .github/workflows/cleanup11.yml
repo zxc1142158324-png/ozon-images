@@ -5,46 +5,60 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
-      - name: w1b-contents-upload
+      - name: graphql-delete-listed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-            curl -fsSL -o w1b.zip https://github.com/$GITHUB_REPOSITORY/releases/download/tmp-20261224-morvn-shop-w1b/tmp-20261224-morvn-shop-w1b.zip
-            rm -rf x && mkdir x && unzip -q w1b.zip -d x
+            git clone --depth 1 --filter=blob:none --no-checkout https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git repo
+            cd repo && git ls-tree -r -z HEAD > ../entries.bin && git rev-parse HEAD > ../head.txt && cd ..
             python3 - <<'PY'
-            import os,json,base64,urllib.request,urllib.parse,urllib.error,sys
+            import os,json,urllib.request,urllib.error,collections,sys,time
             repo=os.environ['GITHUB_REPOSITORY']; tok=os.environ['GH_TOKEN']
-            def req(method,p,data=None):
-             r=urllib.request.Request('https://api.github.com/'+p,data=json.dumps(data).encode() if data is not None else None,method=method,headers={'Authorization':'Bearer '+tok,'Content-Type':'application/json','Accept':'application/vnd.github+json'})
+            def req(method,url,data=None):
+             r=urllib.request.Request(url,data=json.dumps(data).encode() if data is not None else None,method=method,headers={'Authorization':'Bearer '+tok,'Content-Type':'application/json','Accept':'application/vnd.github+json'})
              try:
-              with urllib.request.urlopen(r,timeout=120) as x: return x.status,json.load(x)
+              with urllib.request.urlopen(r,timeout=180) as x: return x.status,json.load(x)
              except urllib.error.HTTPError as e:
-              return e.code,json.loads(e.read().decode() or '{}')
-            print('REPO_SIZE_KB_BEFORE',req('GET','repos/'+repo)[1]['size'],flush=True)
-            files=[]
-            for root,dirs,fs in os.walk('x'):
-             for f in sorted(fs): files.append(os.path.relpath(os.path.join(root,f),'x'))
-            files.sort(); total=sum(os.path.getsize('x/'+f) for f in files)
-            print('FILES',len(files),'BYTES',total,flush=True)
-            ok=skip=fail=0
-            for i,rel in enumerate(files):
-             path='g2-morvn-shop/'+rel.replace(os.sep,'/')
-             q='/'.join(urllib.parse.quote(s) for s in path.split('/'))
-             st,cur=req('GET','repos/'+repo+'/contents/'+q+'?ref=main')
-             if st==200 and cur.get('size')==os.path.getsize('x/'+rel):
-              skip+=1; print(i+1,'SKIP_EXISTS',path,flush=True); continue
-             data={'message':'w1b g2-morvn-shop '+rel,'branch':'main','content':base64.b64encode(open('x/'+rel,'rb').read()).decode()}
-             if st==200: data['sha']=cur['sha']
-             st2,res=req('PUT','repos/'+repo+'/contents/'+q,data)
-             if st2 in (200,201): ok+=1; print(i+1,'PUT_OK',st2,path,res.get('commit',{}).get('sha','')[:12],flush=True)
-             else: fail+=1; print(i+1,'PUT_FAIL',st2,path,str(res)[:300],flush=True)
-            print('RESULT ok',ok,'skip',skip,'fail',fail,flush=True)
-            st,listing=req('GET','repos/'+repo+'/contents/g2-morvn-shop?ref=main')
-            print('VERIFY_DIR_STATUS',st,'ENTRIES',len(listing) if isinstance(listing,list) else listing,flush=True)
-            if isinstance(listing,list): print('VERIFY_NAMES',[x['name'] for x in listing],flush=True)
-            print('REPO_SIZE_KB_AFTER',req('GET','repos/'+repo)[1]['size'],flush=True)
-            print('W1B_CONTENTS_OK' if fail==0 and ok+skip==len(files) else 'W1B_CONTENTS_FAIL',flush=True)
-            if fail: sys.exit(1)
+              b=e.read().decode()
+              try: return e.code,json.loads(b or '{}')
+              except Exception: return e.code,{'raw':b[:500]}
+            print('REPO_SIZE_KB_BEFORE',req('GET','https://api.github.com/repos/'+repo)[1]['size'],flush=True)
+            raw=open('entries.bin','rb').read().split(b'\0'); paths=[]
+            for e in raw:
+             if not e: continue
+             meta,path=e.split(b'\t',1)
+             if meta.split()[1]==b'blob': paths.append(path.decode('utf-8','surrogateescape'))
+            order=['batch-12','batch-13','batch-14','batch-15','batch-16','batch-17','batch-18','batch-19','batch-20','g6-','g5-','g4-','g3-','g1-']
+            def rank(p):
+             segs=p.split('/'); low=p.lower()
+             if '.github' in segs or 'hero-final' in low or 'detail' in low or 'video' in low or 'prep' in low: return None
+             if any(s=='g2' or s.startswith('g2-') or s.startswith('tmp') for s in segs): return None
+             for i,pre in enumerate(order):
+              if any(s==pre.rstrip('-') or s.startswith(pre) for s in segs): return i
+             return None
+            cand=sorted([p for p in paths if rank(p) is not None],key=lambda p:(rank(p),p))
+            dele=cand[:160000]
+            print('TOTAL',len(paths),'CANDIDATES',len(cand),'TO_DELETE',len(dele),flush=True)
+            print('BY_PREFIX',dict(collections.Counter(order[rank(p)] for p in dele)),flush=True)
+            q='mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid}}}'
+            def head_oid():
+             return req('GET','https://api.github.com/repos/'+repo+'/branches/main')[1]['commit']['sha']
+            oid=head_oid(); done=0
+            for i in range(0,len(dele),2000):
+             chunk=dele[i:i+2000]
+             for attempt in range(5):
+              inp={'branch':{'repositoryNameWithOwner':repo,'branchName':'main'},'message':{'headline':'cleanup11 delete listed oldest '+str(i)},'fileChanges':{'deletions':[{'path':p} for p in chunk]},'expectedHeadOid':oid}
+              st,res=req('POST','https://api.github.com/graphql',{'query':q,'variables':{'input':inp}})
+              if st==200 and res.get('data',{}).get('createCommitOnBranch'):
+               oid=res['data']['createCommitOnBranch']['commit']['oid']; done+=len(chunk)
+               print('DELETED',done,'HEAD',oid[:12],flush=True); break
+              print('CHUNK_FAIL',i,'attempt',attempt,'status',st,str(res)[:600],flush=True)
+              if 'expectedHeadOid' in str(res) or 'head' in str(res).lower(): oid=head_oid(); continue
+              time.sleep(10)
+             else:
+              print('DELETE_ABORTED done',done,flush=True); sys.exit(1)
+            print('DELETE_DONE',done,'HEAD',oid,flush=True)
+            print('REPO_SIZE_KB_AFTER',req('GET','https://api.github.com/repos/'+repo)[1]['size'],flush=True)
             PY
