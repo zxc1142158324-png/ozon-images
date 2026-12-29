@@ -1,50 +1,73 @@
 name: tmp-s367-s371-morvn-shop
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
     paths: ['.github/workflows/tmp-s367-s371-morvn-shop.yml']
 permissions:
   contents: write
 jobs:
-  up:
+  run:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Download GraphQL additions verify cleanup
         run: |
+          if ! gh release view tmp-s367-s371-morvn-shop --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo already-cleaned; exit 0; fi
+          gh release download tmp-s367-s371-morvn-shop --repo "$GITHUB_REPOSITORY" --pattern '*.zip'
+          ls -lh *.zip
           python3 - <<'PY'
-          import os, subprocess, zipfile, base64, json, urllib.request, time
-          tag='tmp-s367-s371-morvn-shop'
-          packs=['s367-morvn-shop.zip','s368-morvn-shop.zip','s369-morvn-shop.zip','s370-morvn-shop.zip','s371-morvn-shop.zip']
-          subprocess.run(['gh','release','download',tag,'--repo','zxc1142158324-png/ozon-images','--dir','/tmp/p'],check=True)
-          have=set(subprocess.check_output(['git','ls-files'],text=True).splitlines())
-          items=[]
-          for p in packs:
-           z=zipfile.ZipFile('/tmp/p/'+p)
-           for n in z.namelist():
-            if n.endswith('/'): continue
-            path='g2-morvn-shop/'+n
-            assert path not in have, path
-            items.append((path,z.read(n)))
-          print('TOTAL',len(items),sum(len(b) for _,b in items))
-          for p,b in items: print(p,len(b))
-          q='mutation($i:CreateCommitOnBranchInput!){createCommitOnBranch(input:$i){commit{oid}}}'
+          import os,zipfile,base64,json,urllib.request,pathlib,sys,time,urllib.parse
+          repo=os.environ['GITHUB_REPOSITORY']; token=os.environ['GH_TOKEN']
+          def req(url,data=None):
+              r=urllib.request.Request(url,data=json.dumps(data).encode() if data else None,headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','Content-Type':'application/json'})
+              with urllib.request.urlopen(r) as f: return json.load(f)
+          files=[]; seen=set(); packs={}; samples=[]
+          for zp in sorted(pathlib.Path('.').glob('*.zip')):
+              slug=zp.name[:-4].split('-',1)[1]
+              pack=[]
+              with zipfile.ZipFile(zp) as z:
+                  for i in z.infolist():
+                      if i.is_dir(): continue
+                      name=pathlib.PurePosixPath(i.filename).name
+                      if not name or name.startswith('.') or '__MACOSX' in i.filename: continue
+                      dest='g2-'+slug+'/'+name
+                      if dest in seen: continue
+                      seen.add(dest); data=z.read(i); files.append((dest,data)); pack.append((dest,data)); print(zp.name,dest,len(data))
+              packs[zp.name]=pack; print('PACK',zp.name,len(pack),sum(len(d) for _,d in pack))
+              if pack: samples += [pack[0],pack[-1]]
+          print('TOTAL',len(files),sum(len(d) for _,d in files)); assert files; assert len(packs)==5 and all(packs.values())
           chunks=[]; cur=[]; size=0
-          for p,b in items:
-           cur.append((p,b)); size+=len(b)
-           if size>8000000: chunks.append(cur); cur=[]; size=0
+          for dest,data in files:
+              if cur and size+len(data)>6000000: chunks.append(cur); cur=[]; size=0
+              cur.append((dest,data)); size+=len(data)
           if cur: chunks.append(cur)
-          for ci,ch in enumerate(chunks):
-           for attempt in range(8):
-            head=subprocess.check_output(['git','ls-remote','origin','refs/heads/main'],text=True).split()[0]
-            payload={'query':q,'variables':{'i':{'branch':{'repositoryNameWithOwner':'zxc1142158324-png/ozon-images','branchName':'main'},'expectedHeadOid':head,'message':{'headline':f'graphql chunk {ci+1}/{len(chunks)} {tag}'},'fileChanges':{'additions':[{'path':p,'contents':base64.b64encode(b).decode()} for p,b in ch]}}}}
-            req=urllib.request.Request('https://api.github.com/graphql',data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'})
-            try:
-             r=json.load(urllib.request.urlopen(req))
-             print(r)
-             if 'errors' not in r: break
-            except Exception as e:
-             print('ERR',e)
-            time.sleep(5)
-           else: raise SystemExit('chunk failed')
+          q='mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid url}}}'
+          def commit(headline,changes):
+              for attempt in range(8):
+                  oid=req(f'https://api.github.com/repos/{repo}/git/ref/heads/main')['object']['sha']
+                  inp={'branch':{'repositoryNameWithOwner':repo,'branchName':'main'},'expectedHeadOid':oid,'message':{'headline':headline},'fileChanges':changes}
+                  try:
+                      out=req('https://api.github.com/graphql',{'query':q,'variables':{'input':inp}})
+                      print(headline,out)
+                      if not out.get('errors'): return out
+                  except Exception as e:
+                      print('commit retry',headline,e)
+                  time.sleep(4+attempt*3)
+              raise SystemExit('commit failed '+headline)
+          for idx,chunk in enumerate(chunks,1):
+              commit(f'Add s367-s371 morvn-shop chunk {idx}/{len(chunks)} via GraphQL',{'additions':[{'path':p,'contents':base64.b64encode(d).decode()} for p,d in chunk]})
+          for dest,data in samples:
+              url='https://raw.githubusercontent.com/'+repo+'/main/'+urllib.parse.quote(dest)
+              for attempt in range(10):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url,headers={'Cache-Control':'no-cache'})) as r:
+                          body=r.read(); print('RAW',r.status,len(body),url); assert r.status==200 and len(body)==len(data); break
+                  except Exception as e:
+                      print('raw retry',url,e); time.sleep(4)
+              else: raise SystemExit('raw verify failed '+url)
+          commit('cleanup tmp-s367-s371-morvn-shop',{'deletions':[{'path':'.github/workflows/tmp-s367-s371-morvn-shop.yml'}]})
+          print('DONE',len(files))
           PY
+          gh release delete tmp-s367-s371-morvn-shop --repo "$GITHUB_REPOSITORY" --cleanup-tag -y
