@@ -1,0 +1,50 @@
+name: tmp-s367-s371-morvn-shop
+on:
+  push:
+    paths: ['.github/workflows/tmp-s367-s371-morvn-shop.yml']
+permissions:
+  contents: write
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, zipfile, base64, json, urllib.request, time
+          tag='tmp-s367-s371-morvn-shop'
+          packs=['s367-morvn-shop.zip','s368-morvn-shop.zip','s369-morvn-shop.zip','s370-morvn-shop.zip','s371-morvn-shop.zip']
+          subprocess.run(['gh','release','download',tag,'--repo','zxc1142158324-png/ozon-images','--dir','/tmp/p'],check=True)
+          have=set(subprocess.check_output(['git','ls-files'],text=True).splitlines())
+          items=[]
+          for p in packs:
+           z=zipfile.ZipFile('/tmp/p/'+p)
+           for n in z.namelist():
+            if n.endswith('/'): continue
+            path='g2-morvn-shop/'+n
+            assert path not in have, path
+            items.append((path,z.read(n)))
+          print('TOTAL',len(items),sum(len(b) for _,b in items))
+          for p,b in items: print(p,len(b))
+          q='mutation($i:CreateCommitOnBranchInput!){createCommitOnBranch(input:$i){commit{oid}}}'
+          chunks=[]; cur=[]; size=0
+          for p,b in items:
+           cur.append((p,b)); size+=len(b)
+           if size>8000000: chunks.append(cur); cur=[]; size=0
+          if cur: chunks.append(cur)
+          for ci,ch in enumerate(chunks):
+           for attempt in range(8):
+            head=subprocess.check_output(['git','ls-remote','origin','refs/heads/main'],text=True).split()[0]
+            payload={'query':q,'variables':{'i':{'branch':{'repositoryNameWithOwner':'zxc1142158324-png/ozon-images','branchName':'main'},'expectedHeadOid':head,'message':{'headline':f'graphql chunk {ci+1}/{len(chunks)} {tag}'},'fileChanges':{'additions':[{'path':p,'contents':base64.b64encode(b).decode()} for p,b in ch]}}}}
+            req=urllib.request.Request('https://api.github.com/graphql',data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'})
+            try:
+             r=json.load(urllib.request.urlopen(req))
+             print(r)
+             if 'errors' not in r: break
+            except Exception as e:
+             print('ERR',e)
+            time.sleep(5)
+           else: raise SystemExit('chunk failed')
+          PY
