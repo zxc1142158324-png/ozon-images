@@ -88,7 +88,7 @@ jobs:
                   commit = git('commit-tree', new_root, '-p', 'HEAD', '-m', msg)
                   git('update-ref', 'refs/heads/main', commit)
                   print(sku, slug, len(additions), total, commit, flush=True)
-          subprocess.run(['git', 'push', 'origin', 'HEAD:main'], check=True)
+          subprocess.run(['git', 'push', f"--force-with-lease=main:{git('rev-parse', 'HEAD~12')}", 'origin', 'HEAD:main'], check=True)
           head = git('rev-parse', 'HEAD')
           owner, repo_name = repo.split('/', 1)
           def gql(query, variables):
