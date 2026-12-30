@@ -3,66 +3,69 @@ on: workflow_dispatch
 permissions:
   contents: write
 jobs:
-  unpack:
+  verify:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: .github/workflows
-          sparse-checkout-cone-mode: false
-      - name: Download and commit FLAT via GraphQL
+      - name: GraphQL verify each FLAT blob then cleanup
         run: |
           set -euo pipefail
           mkdir -p /tmp/zips
           gh release download tmp-s399-s400-supp-20261230 --repo zxc1142158324-png/ozon-images --dir /tmp/zips --pattern '*.zip'
           test "$(ls /tmp/zips/*.zip | wc -l)" -eq 12
           python3 - <<'PY'
-          import base64, json, os, subprocess, time, zipfile
+          import json, os, subprocess, time, zipfile
           repo='zxc1142158324-png/ozon-images'
           def gh_json(args,inp=None):
               r=subprocess.run(['gh']+args,input=inp,capture_output=True,text=True)
               if r.returncode: raise RuntimeError((r.stdout+r.stderr)[-2000:])
               return json.loads(r.stdout)
-          def head(): return gh_json(['api',f'repos/{repo}/git/ref/heads/main'])['object']['sha']
-          query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }'
           slugs=['morvn-shop','komfort-life','cheaper-cheaper','jacky-mart','novus','the-morvn']
-          for series in ['s399','s400']:
-              for slug in slugs:
-                  additions=[]; names=[]
+          total=0
+          for slug in slugs:
+              paths=[]
+              for series in ['s399','s400']:
                   with zipfile.ZipFile(f'/tmp/zips/{series}-{slug}-supp.zip') as z:
                       for info in z.infolist():
-                          if info.is_dir(): continue
-                          base=os.path.basename(info.filename)
-                          additions.append({'path':f'g2-{slug}/{base}','contents':base64.b64encode(z.read(info.filename)).decode()})
-                          names.append(base)
-                  assert additions
-                  with open(f'/tmp/expected-{slug}.txt','a') as f: f.write('\n'.join(names)+'\n')
-                  print(series,slug,'files',len(additions),names,flush=True)
-                  payload={'query':query,'variables':{'input':{'branch':{'repositoryNameWithOwner':repo,'branchName':'main'},'message':{'headline':f'Add {series} supp images FLAT to g2-{slug} ({len(additions)} files)'},'fileChanges':{'additions':additions}}}}
-                  last=None
-                  for attempt in range(15):
-                      try:
-                          payload['variables']['input']['expectedHeadOid']=head()
-                          out=gh_json(['api','graphql','--input','-'],json.dumps(payload))
-                          if out.get('errors'): raise RuntimeError(json.dumps(out['errors'])[:2000])
-                          print('COMMIT',series,slug,out['data']['createCommitOnBranch']['commit'],flush=True); break
-                      except Exception as e:
-                          last=e; print('retry',attempt,str(e)[:800],flush=True); time.sleep(min(30,5+attempt*2))
-                  else: raise last
+                          if not info.is_dir(): paths.append(f'g2-{slug}/{os.path.basename(info.filename)}')
+              fields=' '.join(f'f{i}: object(expression: "main:{p}") {{ ... on Blob {{ oid byteSize }} }}' for i,p in enumerate(paths))
+              query='query { repository(owner: "zxc1142158324-png", name: "ozon-images") { '+fields+' } }'
+              for attempt in range(12):
+                  try:
+                      out=gh_json(['api','graphql','--input','-'],json.dumps({'query':query}))
+                      if out.get('errors'): raise RuntimeError(json.dumps(out['errors'])[:1500])
+                      break
+                  except Exception as e:
+                      print('verify retry',slug,attempt,str(e)[:500],flush=True); time.sleep(min(30,5+attempt*3))
+              else: raise RuntimeError('verify failed '+slug)
+              data=out['data']['repository']
+              for i,p in enumerate(paths):
+                  v=data[f'f{i}']
+                  assert v and v.get('oid') and v.get('byteSize',0)>0, (p,v)
+                  print('OK',p,v['byteSize'],v['oid'])
+              total+=len(paths); print(slug,'verified',len(paths))
+          print('ALL GRAPHQL VERIFIED FLAT total',total)
+          assert total==126, total
           PY
-      - name: GraphQL verify FLAT entries in g2-slug
-        run: |
-          set -euo pipefail
-          for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
-            sort -u "/tmp/expected-${slug}.txt" -o "/tmp/expected-${slug}.txt"
-            gh api graphql -f query='query($owner:String!,$name:String!,$expr:String!){repository(owner:$owner,name:$name){object(expression:$expr){... on Tree{entries{name type}}}}}' -F owner=zxc1142158324-png -F name=ozon-images -F expr="HEAD:g2-${slug}" > /tmp/tree.json
-            echo "== g2-${slug} =="
-            cat /tmp/tree.json; echo
-            while IFS= read -r base; do
-              grep -Fq "\"$base\"" /tmp/tree.json || { echo "MISSING g2-${slug}/$base"; exit 1; }
-              echo "OK g2-${slug}/$base"
-            done < "/tmp/expected-${slug}.txt"
-          done
-          echo "ALL GRAPHQL VERIFIED FLAT"
+          gh release delete tmp-s399-s400-supp-20261230 --repo zxc1142158324-png/ozon-images --cleanup-tag -y
+          python3 - <<'PY'
+          import json, subprocess, time
+          repo='zxc1142158324-png/ozon-images'
+          def gh_json(args,inp=None):
+              r=subprocess.run(['gh']+args,input=inp,capture_output=True,text=True)
+              if r.returncode: raise RuntimeError((r.stdout+r.stderr)[-2000:])
+              return json.loads(r.stdout)
+          query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }'
+          for attempt in range(15):
+              try:
+                  head=gh_json(['api',f'repos/{repo}/git/ref/heads/main'])['object']['sha']
+                  payload={'query':query,'variables':{'input':{'branch':{'repositoryNameWithOwner':repo,'branchName':'main'},'message':{'headline':'Delete tmp-s399-s400-supp.yml'},'expectedHeadOid':head,'fileChanges':{'deletions':[{'path':'.github/workflows/tmp-s399-s400-supp.yml'}]}}}}
+                  out=gh_json(['api','graphql','--input','-'],json.dumps(payload))
+                  if out.get('errors'): raise RuntimeError(json.dumps(out['errors'])[:1500])
+                  print('CLEANUP COMMIT',out['data']['createCommitOnBranch']['commit']); break
+              except Exception as e:
+                  print('cleanup retry',attempt,str(e)[:600],flush=True); time.sleep(min(30,5+attempt*2))
+          else: raise RuntimeError('cleanup failed')
+          PY
+          echo CLEANUP DONE
