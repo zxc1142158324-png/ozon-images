@@ -1,0 +1,84 @@
+name: tmp-s398-s399-s400-s402
+on:
+  push:
+    paths: ['.github/workflows/tmp-s398-s399-s400-s402.yml']
+permissions:
+  contents: write
+concurrency: tmp-s398-s399-s400-s402
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download release zips (no checkout)
+        run: |
+          mkdir -p zips
+          gh release download tmp-s398-s399-s400-s402 --repo "$GITHUB_REPOSITORY" --dir zips --pattern '*.zip'
+          ls -lh zips
+      - name: Commit images via GraphQL batches of 120, verify raw
+        run: |
+          python3 - <<'PY'
+          import os, json, zipfile, base64, subprocess, time, urllib.request
+          slugs=['morvn-shop','komfort-life','cheaper-cheaper','jacky-mart','novus','the-morvn']
+          packs=[(f'{sku}-{slug}',slug) for sku in ['s398','s399','s400','s402'] for slug in slugs]
+          offsets={}
+          repo=os.environ['GITHUB_REPOSITORY']
+          def gh_json(args, inp=None):
+              r=subprocess.run(['gh']+args, input=inp, capture_output=True, text=True)
+              if r.returncode: raise RuntimeError(r.stdout[-2000:]+r.stderr[-2000:])
+              return json.loads(r.stdout)
+          def head():
+              return gh_json(['api',f'repos/{repo}/git/ref/heads/main'])['object']['sha']
+          query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }'
+          total=sum(offsets.values()); samples=[]
+          for key,slug in packs:
+              with zipfile.ZipFile(f'zips/{key}.zip') as z:
+                  names=sorted(n for n in z.namelist() if n.lower().endswith('.jpg'))
+                  print(key,'files in zip:',len(names),'first:',names[0],'last:',names[-1],'offset:',offsets.get(key,0),flush=True)
+                  bases=[os.path.basename(n) for n in names]
+                  assert len(set(bases))==len(names),key
+                  samples += [f'g2-{slug}/{bases[0]}',f'g2-{slug}/{bases[-1]}']
+                  start=offsets.get(key,0); batch=120; bnum=0
+                  while start < len(names):
+                      chunk=names[start:start+batch]; bnum+=1
+                      additions=[{'path':f'g2-{slug}/{os.path.basename(n)}','contents':base64.b64encode(z.read(n)).decode()} for n in chunk]
+                      payload={'query':query,'variables':{'input':{'branch':{'repositoryNameWithOwner':repo,'branchName':'main'},'message':{'headline':f'{key} images batch {bnum} ({len(chunk)} files) via release+graphql'},'expectedHeadOid':'','fileChanges':{'additions':additions}}}}
+                      last=None; size_fail=False
+                      for attempt in range(15):
+                          try:
+                              payload['variables']['input']['expectedHeadOid']=head()
+                              out=gh_json(['api','graphql','--input','-'],json.dumps(payload))
+                              if out.get('errors'): raise RuntimeError(json.dumps(out['errors'])[:2000])
+                              break
+                          except Exception as e:
+                              last=e; msg=str(e)
+                              print('retry',key,start,attempt,msg[:500],flush=True)
+                              if any(s in msg for s in ['45 MB','payload','413','too large','Too Large','exceeds']):
+                                  size_fail=True; break
+                              time.sleep(min(30,8+attempt*2))
+                      else:
+                          raise last
+                      if size_fail:
+                          if batch>80: batch=80
+                          elif batch>50: batch=50
+                          else: raise last
+                          print('SIZE_FALLBACK',key,'batch now',batch,flush=True); continue
+                      c=out['data']['createCommitOnBranch']['commit']
+                      total+=len(chunk); start+=len(chunk)
+                      print(key,'batch',bnum,len(chunk),'commit',c['oid'],c['url'],'total',total,flush=True)
+          print('TOTAL_COMMITTED',total)
+          for p in samples:
+              url=f'https://raw.githubusercontent.com/{repo}/main/{p}'; code=None
+              for attempt in range(12):
+                  try:
+                      req=urllib.request.Request(url,method='HEAD',headers={'User-Agent':'verify'})
+                      with urllib.request.urlopen(req,timeout=20) as r: code=r.status
+                  except Exception as e:
+                      code=getattr(e,'code',str(e))
+                  if code==200: break
+                  time.sleep(5)
+              print('RAW',code,url,flush=True); assert code==200,url
+          print('ALL_DONE',total)
+          PY
