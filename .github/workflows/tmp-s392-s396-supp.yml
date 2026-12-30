@@ -16,7 +16,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch -q --depth=1 --filter=blob:none origin main
+          git fetch -q --depth=1 --filter=blob:none origin main:refs/remotes/origin/main
           git update-ref refs/heads/main FETCH_HEAD
           git symbolic-ref HEAD refs/heads/main
           python3 - <<'PY'
@@ -88,7 +88,7 @@ jobs:
                   commit = git('commit-tree', new_root, '-p', 'HEAD', '-m', msg)
                   git('update-ref', 'refs/heads/main', commit)
                   print(sku, slug, len(additions), total, commit, flush=True)
-          subprocess.run(['git', 'push', f"--force-with-lease=main:{git('rev-parse', 'HEAD~12')}", 'origin', 'HEAD:main'], check=True)
+          subprocess.run(['git', 'push', '--force-with-lease', 'origin', 'HEAD:main'], check=True)
           head = git('rev-parse', 'HEAD')
           owner, repo_name = repo.split('/', 1)
           def gql(query, variables):
