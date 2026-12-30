@@ -10,44 +10,57 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: |
-            .github/workflows
-            g2-morvn-shop
-            g2-komfort-life
-            g2-cheaper-cheaper
-            g2-jacky-mart
-            g2-novus
-            g2-the-morvn
+          sparse-checkout: .github/workflows
           sparse-checkout-cone-mode: false
-      - name: Download, unpack FLAT and commit per series/slug
+      - name: Download and commit FLAT via Git Data API
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/zips
           gh release download tmp-s399-s400-supp-20261230 --repo zxc1142158324-png/ozon-images --dir /tmp/zips --pattern '*.zip'
           ls -l /tmp/zips
           test "$(ls /tmp/zips/*.zip | wc -l)" -eq 12
-          for series in s399 s400; do
-            for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
-              zip="/tmp/zips/${series}-${slug}-supp.zip"
-              dest="g2-${slug}"
-              mkdir -p "$dest"
-              rm -rf /tmp/unz && mkdir -p /tmp/unz
-              unzip -q "$zip" -d /tmp/unz
-              count=0
-              while IFS= read -r -d '' f; do
-                base="$(basename "$f")"
-                cp -f "$f" "$dest/$base"
-                echo "$base" >> "/tmp/expected-${slug}.txt"
-                count=$((count+1))
-              done < <(find /tmp/unz -type f -print0)
-              echo "$series $slug files=$count -> $dest/ FLAT"
-              test "$count" -gt 0
-              git add "$dest"
-              if git diff --cached --quiet; then echo "no changes $series $slug"; else git commit -m "Add $series supp images FLAT to g2-$slug ($count files)"; for i in 1 2 3 4 5; do git push && break || git pull --rebase origin main; done; fi
-            done
-          done
+          python3 - <<'PY'
+          import base64, json, os, time, urllib.request, urllib.error, zipfile
+          TOKEN=os.environ['GH_TOKEN']
+          API='https://api.github.com/repos/zxc1142158324-png/ozon-images'
+          def req(method,path,data=None):
+              r=urllib.request.Request(API+path,method=method,data=json.dumps(data).encode() if data is not None else None,headers={'Authorization':'Bearer '+TOKEN,'Accept':'application/vnd.github+json','Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(r) as resp: return json.load(resp)
+              except urllib.error.HTTPError as e:
+                  body=e.read().decode(); print(method,path,e.code,body); raise
+          slugs=['morvn-shop','komfort-life','cheaper-cheaper','jacky-mart','novus','the-morvn']
+          for series in ['s399','s400']:
+              for slug in slugs:
+                  zpath=f'/tmp/zips/{series}-{slug}-supp.zip'
+                  entries=[]; names=[]
+                  with zipfile.ZipFile(zpath) as z:
+                      for info in z.infolist():
+                          if info.is_dir(): continue
+                          base=os.path.basename(info.filename)
+                          data=z.read(info.filename)
+                          blob=req('POST','/git/blobs',{'content':base64.b64encode(data).decode(),'encoding':'base64'})
+                          entries.append({'path':f'g2-{slug}/{base}','mode':'100644','type':'blob','sha':blob['sha']})
+                          names.append(base)
+                  assert entries, zpath
+                  with open(f'/tmp/expected-{slug}.txt','a') as f: f.write('\n'.join(names)+'\n')
+                  print(series,slug,'files',len(entries),'->',f'g2-{slug}/ FLAT',names,flush=True)
+                  for attempt in range(15):
+                      ref=req('GET','/git/ref/heads/main')
+                      head=ref['object']['sha']
+                      commit=req('GET',f'/git/commits/{head}')
+                      base_tree=commit['tree']['sha']
+                      tree=req('POST','/git/trees',{'base_tree':base_tree,'tree':entries})
+                      if tree['sha']==base_tree:
+                          print('no change',series,slug); break
+                      newc=req('POST','/git/commits',{'message':f'Add {series} supp images FLAT to g2-{slug} ({len(entries)} files)','tree':tree['sha'],'parents':[head]})
+                      try:
+                          req('PATCH','/git/refs/heads/main',{'sha':newc['sha'],'force':False})
+                          print('committed',series,slug,newc['sha'],flush=True); break
+                      except urllib.error.HTTPError as e:
+                          if e.code not in (409,422) or attempt==14: raise
+                          print('ref moved, retry',attempt); time.sleep(3)
+          PY
       - name: GraphQL verify FLAT entries in g2-slug
         run: |
           set -euo pipefail
