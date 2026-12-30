@@ -9,6 +9,16 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/workflows
+            g2-morvn-shop
+            g2-komfort-life
+            g2-cheaper-cheaper
+            g2-jacky-mart
+            g2-novus
+            g2-the-morvn
+          sparse-checkout-cone-mode: false
       - name: Download, unpack FLAT and commit per series/slug
         run: |
           set -euo pipefail
@@ -35,7 +45,7 @@ jobs:
               echo "$series $slug files=$count -> $dest/ FLAT"
               test "$count" -gt 0
               git add "$dest"
-              if git diff --cached --quiet; then echo "no changes $series $slug"; else git commit -m "Add $series supp images FLAT to g2-$slug ($count files)"; git push; fi
+              if git diff --cached --quiet; then echo "no changes $series $slug"; else git commit -m "Add $series supp images FLAT to g2-$slug ($count files)"; for i in 1 2 3 4 5; do git push && break || git pull --rebase origin main; done; fi
             done
           done
       - name: GraphQL verify FLAT entries in g2-slug
