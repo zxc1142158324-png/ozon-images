@@ -1,0 +1,54 @@
+name: tmp-s399-s400-supp
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, unpack FLAT and commit per series/slug
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/zips
+          gh release download tmp-s399-s400-supp-20261230 --repo zxc1142158324-png/ozon-images --dir /tmp/zips --pattern '*.zip'
+          ls -l /tmp/zips
+          test "$(ls /tmp/zips/*.zip | wc -l)" -eq 12
+          for series in s399 s400; do
+            for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+              zip="/tmp/zips/${series}-${slug}-supp.zip"
+              dest="g2-${slug}"
+              mkdir -p "$dest"
+              rm -rf /tmp/unz && mkdir -p /tmp/unz
+              unzip -q "$zip" -d /tmp/unz
+              count=0
+              while IFS= read -r -d '' f; do
+                base="$(basename "$f")"
+                cp -f "$f" "$dest/$base"
+                echo "$base" >> "/tmp/expected-${slug}.txt"
+                count=$((count+1))
+              done < <(find /tmp/unz -type f -print0)
+              echo "$series $slug files=$count -> $dest/ FLAT"
+              test "$count" -gt 0
+              git add "$dest"
+              if git diff --cached --quiet; then echo "no changes $series $slug"; else git commit -m "Add $series supp images FLAT to g2-$slug ($count files)"; git push; fi
+            done
+          done
+      - name: GraphQL verify FLAT entries in g2-slug
+        run: |
+          set -euo pipefail
+          for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+            sort -u "/tmp/expected-${slug}.txt" -o "/tmp/expected-${slug}.txt"
+            gh api graphql -f query='query($owner:String!,$name:String!,$expr:String!){repository(owner:$owner,name:$name){object(expression:$expr){... on Tree{entries{name type}}}}}' -F owner=zxc1142158324-png -F name=ozon-images -F expr="HEAD:g2-${slug}" > /tmp/tree.json
+            echo "== g2-${slug} =="
+            cat /tmp/tree.json; echo
+            while IFS= read -r base; do
+              grep -Fq "\"$base\"" /tmp/tree.json || { echo "MISSING g2-${slug}/$base"; exit 1; }
+              echo "OK g2-${slug}/$base"
+            done < "/tmp/expected-${slug}.txt"
+          done
+          echo "ALL GRAPHQL VERIFIED FLAT"
