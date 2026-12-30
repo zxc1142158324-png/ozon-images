@@ -16,7 +16,7 @@ jobs:
           python3 - <<'PY'
           import os, json, subprocess, time, urllib.request
           repo=os.environ['GITHUB_REPOSITORY']
-          samples=['g2-komfort-life/s378-komfort-life-a0575-65-01.jpg','g2-morvn-shop/s392-morvn-shop-champagne-01.jpg','g2-komfort-life/s398-komfort-life-red-01.jpg','g2-morvn-shop/s402-morvn-shop-120x12-yellow-01.jpg']
+          samples=['g2-komfort-life/s378-komfort-life-a0575-65-01.jpg','g2-morvn-shop/s392-morvn-shop-champagne-01.jpg','g2-morvn-shop/s402-morvn-shop-120x12-yellow-01.jpg']
           for p in samples:
               url=f'https://raw.githubusercontent.com/{repo}/main/{p}'
               req=urllib.request.Request(url,method='HEAD',headers={'User-Agent':'verify'})
