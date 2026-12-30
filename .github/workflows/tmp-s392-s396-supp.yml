@@ -1,0 +1,34 @@
+name: tmp-s392-s396-supp
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download, unzip, commit per SKU, push once
+        env:
+          TAG: tmp-s392-s396-supp-20261230
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/zips
+          for sku in s392 s396; do
+            for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+              zip="${sku}-${slug}-supp.zip"
+              curl -fL "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${zip}" -o "/tmp/zips/${zip}"
+              mkdir -p "g2-${slug}"
+              unzip -oq "/tmp/zips/${zip}" -d "g2-${slug}"
+              git add "g2-${slug}"
+              if git diff --cached --quiet; then
+                echo "No changes for ${sku} ${slug}"
+              else
+                git commit -m "Add ${sku} supplement images (${slug})"
+              fi
+            done
+          done
+          git push origin HEAD:main
