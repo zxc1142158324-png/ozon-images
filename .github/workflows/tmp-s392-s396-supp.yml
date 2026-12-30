@@ -6,65 +6,35 @@ jobs:
   upload:
     runs-on: ubuntu-latest
     steps:
-      - name: Download release zips, commit per SKU without checkout, push, GraphQL verify
+      - name: GraphQL commit per SKU from release zips, verify
         env:
           TAG: tmp-s392-s396-supp-20261230
           GH_TOKEN: "${{ github.token }}"
         run: |
-          set -euo pipefail
-          git init -q .
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch -q --depth=1 --filter=blob:none origin main:refs/remotes/origin/main
-          git update-ref refs/heads/main FETCH_HEAD
-          git symbolic-ref HEAD refs/heads/main
           python3 - <<'PY'
-          import io, json, os, subprocess, urllib.request, zipfile
+          import base64, io, json, os, urllib.request, zipfile
           repo = os.environ['GITHUB_REPOSITORY']
           tag = os.environ['TAG']
           token = os.environ['GH_TOKEN']
-          def git(*args, data=None):
-              r = subprocess.run(['git', *args], input=data, capture_output=True)
-              if r.returncode:
-                  raise SystemExit(r.stderr.decode(errors='replace'))
-              return r.stdout.decode().strip()
-          def ls_tree(oid):
-              entries = {}
-              if not oid:
-                  return entries
-              for line in git('ls-tree', oid).splitlines():
-                  meta, name = line.split('\t', 1)
-                  mode, typ, entry_oid = meta.split()
-                  entries[name] = [mode, typ, entry_oid]
-              return entries
-          def build_tree(existing_oid, additions):
-              entries = ls_tree(existing_oid)
-              files = {}
-              dirs = {}
-              for parts, blob in additions.items():
-                  if len(parts) == 1:
-                      files[parts[0]] = blob
-                  else:
-                      dirs.setdefault(parts[0], {})[parts[1:]] = blob
-              for name, blob in files.items():
-                  entries[name] = ['100644', 'blob', blob]
-              for name, sub in dirs.items():
-                  old = entries.get(name)
-                  old_oid = old[2] if old and old[1] == 'tree' else None
-                  entries[name] = ['040000', 'tree', build_tree(old_oid, sub)]
-              lines = []
-              for name in sorted(entries, key=lambda n: n + ('/' if entries[n][1] == 'tree' else '')):
-                  mode, typ, entry_oid = entries[name]
-                  lines.append(f"{mode} {typ} {entry_oid}\t{name}")
-              return git('mktree', '--missing', data=('\n'.join(lines) + '\n').encode())
+          owner, repo_name = repo.split('/', 1)
+          def gql(query, variables):
+              req = urllib.request.Request('https://api.github.com/graphql', data=json.dumps({'query': query, 'variables': variables}).encode(), headers={'Authorization': f"Bearer {token}", 'Content-Type': 'application/json'})
+              out = json.loads(urllib.request.urlopen(req).read())
+              if out.get('errors'):
+                  raise SystemExit(str(out['errors']))
+              return out['data']
+          def head_oid():
+              data = gql('query($o:String!,$n:String!){repository(owner:$o,name:$n){ref(qualifiedName:"refs/heads/main"){target{oid}}}}', {'o': owner, 'n': repo_name})
+              return data['repository']['ref']['target']['oid']
+          head = head_oid()
+          print('initial head', head, flush=True)
           verified = []
+          mutation = 'mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid url}}}'
           for sku in ['s392', 's396']:
               for slug in ['morvn-shop', 'komfort-life', 'cheaper-cheaper', 'jacky-mart', 'novus', 'the-morvn']:
                   name = f"{sku}-{slug}-supp.zip"
-                  url = f"https://github.com/{repo}/releases/download/{tag}/{name}"
-                  raw = urllib.request.urlopen(url).read()
-                  additions = {}
+                  raw = urllib.request.urlopen(f"https://github.com/{repo}/releases/download/{tag}/{name}").read()
+                  additions = []
                   total = 0
                   with zipfile.ZipFile(io.BytesIO(raw)) as z:
                       for info in z.infolist():
@@ -74,33 +44,16 @@ jobs:
                           if not path or path.startswith('../') or '/..' in path:
                               raise SystemExit(f"bad path {info.filename}")
                           data = z.read(info)
-                          blob = git('hash-object', '-w', '--stdin', data=data)
                           full = f"g2-{slug}/{path}"
-                          additions[tuple(full.split('/'))] = blob
+                          additions.append({'path': full, 'contents': base64.b64encode(data).decode()})
                           verified.append((full, len(data)))
                           total += len(data)
-                  root = git('rev-parse', 'HEAD^{tree}')
-                  new_root = build_tree(root, additions)
-                  if new_root == root:
-                      print(sku, slug, 'no changes', len(additions), total, flush=True)
-                      continue
-                  msg = f"Add {sku}-{slug}-supp supplement images to g2-{slug}"
-                  commit = git('commit-tree', new_root, '-p', 'HEAD', '-m', msg)
-                  git('update-ref', 'refs/heads/main', commit)
-                  print(sku, slug, len(additions), total, commit, flush=True)
-          subprocess.run(['git', 'push', '--force-with-lease', 'origin', 'HEAD:main'], check=True)
-          head = git('rev-parse', 'HEAD')
-          owner, repo_name = repo.split('/', 1)
-          def gql(query, variables):
-              req = urllib.request.Request('https://api.github.com/graphql', data=json.dumps({'query': query, 'variables': variables}).encode(), headers={'Authorization': f"Bearer {token}", 'Content-Type': 'application/json'})
-              out = json.loads(urllib.request.urlopen(req).read())
-              if out.get('errors'):
-                  raise SystemExit(str(out['errors']))
-              return out['data']
-          data = gql('query($o:String!,$n:String!){repository(owner:$o,name:$n){ref(qualifiedName:"refs/heads/main"){target{oid}}}}', {'o': owner, 'n': repo_name})
-          remote_head = data['repository']['ref']['target']['oid']
-          print('HEAD', head, 'remote', remote_head, flush=True)
-          assert remote_head == head
+                  inp = {'branch': {'repositoryNameWithOwner': repo, 'branchName': 'main'}, 'expectedHeadOid': head, 'message': {'headline': f"Add {sku}-{slug}-supp supplement images to g2-{slug}"}, 'fileChanges': {'additions': additions}}
+                  data = gql(mutation, {'input': inp})
+                  commit = data['createCommitOnBranch']['commit']
+                  head = commit['oid']
+                  print(sku, slug, len(additions), total, head, flush=True)
+          assert head_oid() == head
           checked = 0
           for i in range(0, len(verified), 25):
               chunk = verified[i:i+25]
@@ -110,5 +63,5 @@ jobs:
                   obj = data['repository'][f"a{j}"]
                   assert obj and obj['byteSize'] == s, (p, s, obj)
                   checked += 1
-          print('GRAPHQL_VERIFIED', checked, 'files', flush=True)
+          print('GRAPHQL_VERIFIED', checked, 'files head', head, flush=True)
           PY
