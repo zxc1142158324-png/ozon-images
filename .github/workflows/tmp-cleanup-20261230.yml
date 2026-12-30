@@ -16,7 +16,7 @@ jobs:
           python3 - <<'PY'
           import os, json, subprocess, time, urllib.request
           repo=os.environ['GITHUB_REPOSITORY']
-          samples=['g2-komfort-life/s378-komfort-life-a0575-65-01.jpg','g2-morvn-shop/s392-morvn-shop-champagne-01.jpg','g2-morvn-shop/s402-morvn-shop-120x12-yellow-01.jpg']
+          samples=['g2-komfort-life/s378-komfort-life-a0575-65-01.jpg','g2-morvn-shop/s392-morvn-shop-champagne-01.jpg']
           for p in samples:
               url=f'https://raw.githubusercontent.com/{repo}/main/{p}'
               req=urllib.request.Request(url,method='HEAD',headers={'User-Agent':'verify'})
@@ -35,20 +35,26 @@ jobs:
               return json.loads(r.stdout)
           def head():
               return gh_json(['api',f'repos/{repo}/git/ref/heads/main'])['object']['sha']
-          paths=[f'.github/workflows/{t}.yml' for t in tags]+['.github/workflows/tmp-cleanup-20261230.yml']
-          query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }'
-          payload={'query':query,'variables':{'input':{'branch':{'repositoryNameWithOwner':repo,'branchName':'main'},'message':{'headline':'Cleanup temporary workflows 2026-12-30'},'expectedHeadOid':'','fileChanges':{'deletions':[{'path':p} for p in paths]}}}}
-          last=None
-          for attempt in range(15):
-              try:
-                  payload['variables']['input']['expectedHeadOid']=head()
-                  out=gh_json(['api','graphql','--input','-'],json.dumps(payload))
-                  if out.get('errors'): raise RuntimeError(json.dumps(out['errors'])[:2000])
-                  break
-              except Exception as e:
-                  last=e; print('retry',attempt,str(e)[:500],flush=True); time.sleep(min(30,8+attempt*2))
-          else:
-              raise last
-          print('CLEANUP_COMMIT',out['data']['createCommitOnBranch']['commit'],flush=True)
+          # only delete workflow files that still exist
+          existing=[]
+          for t in tags+['tmp-cleanup-20261230']:
+              r=subprocess.run(['gh','api',f'repos/{repo}/contents/.github/workflows/{t}.yml'],capture_output=True,text=True)
+              print('WORKFLOW_EXISTS',t,r.returncode==0,flush=True)
+              if r.returncode==0: existing.append(f'.github/workflows/{t}.yml')
+          if existing:
+              query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }'
+              payload={'query':query,'variables':{'input':{'branch':{'repositoryNameWithOwner':repo,'branchName':'main'},'message':{'headline':'Cleanup temporary workflows 2026-12-30'},'expectedHeadOid':'','fileChanges':{'deletions':[{'path':p} for p in existing]}}}}
+              last=None
+              for attempt in range(15):
+                  try:
+                      payload['variables']['input']['expectedHeadOid']=head()
+                      out=gh_json(['api','graphql','--input','-'],json.dumps(payload))
+                      if out.get('errors'): raise RuntimeError(json.dumps(out['errors'])[:2000])
+                      break
+                  except Exception as e:
+                      last=e; print('retry',attempt,str(e)[:500],flush=True); time.sleep(min(30,8+attempt*2))
+              else:
+                  raise last
+              print('CLEANUP_COMMIT',out['data']['createCommitOnBranch']['commit'],flush=True)
           print('CLEANUP_DONE',flush=True)
           PY
