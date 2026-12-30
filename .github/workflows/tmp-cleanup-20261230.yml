@@ -1,0 +1,54 @@
+name: tmp-cleanup-20261230
+on:
+  push:
+    paths: ['.github/workflows/tmp-cleanup-20261230.yml']
+permissions:
+  contents: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify sample images, delete temp releases/tags and workflows
+        run: |
+          python3 - <<'PY'
+          import os, json, subprocess, time, urllib.request
+          repo=os.environ['GITHUB_REPOSITORY']
+          samples=['g2-komfort-life/s378-komfort-life-a0575-65-01.jpg','g2-morvn-shop/s392-morvn-shop-champagne-01.jpg','g2-komfort-life/s398-komfort-life-red-01.jpg','g2-morvn-shop/s402-morvn-shop-120x12-yellow-01.jpg']
+          for p in samples:
+              url=f'https://raw.githubusercontent.com/{repo}/main/{p}'
+              req=urllib.request.Request(url,method='HEAD',headers={'User-Agent':'verify'})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  print('VERIFY',r.status,url,flush=True); assert r.status==200
+          tags=['tmp-s378-all5','tmp-s380-all5','tmp-s382-s383','tmp-morvn-s384-s389-s390','tmp-morvn-catchup-s392','tmp-s393-s394-s396-s397','tmp-s398-s399-s400-s402']
+          for t in tags:
+              r=subprocess.run(['gh','release','delete',t,'--repo',repo,'--yes','--cleanup-tag'],capture_output=True,text=True)
+              print('RELEASE_DELETE',t,r.returncode,(r.stdout+r.stderr).strip()[:300],flush=True)
+              if r.returncode:
+                  r2=subprocess.run(['gh','api','-X','DELETE',f'repos/{repo}/git/refs/tags/{t}'],capture_output=True,text=True)
+                  print('TAG_DELETE',t,r2.returncode,(r2.stdout+r2.stderr).strip()[:300],flush=True)
+          def gh_json(args, inp=None):
+              r=subprocess.run(['gh']+args, input=inp, capture_output=True, text=True)
+              if r.returncode: raise RuntimeError(r.stdout[-2000:]+r.stderr[-2000:])
+              return json.loads(r.stdout)
+          def head():
+              return gh_json(['api',f'repos/{repo}/git/ref/heads/main'])['object']['sha']
+          paths=[f'.github/workflows/{t}.yml' for t in tags]+['.github/workflows/tmp-cleanup-20261230.yml']
+          query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }'
+          payload={'query':query,'variables':{'input':{'branch':{'repositoryNameWithOwner':repo,'branchName':'main'},'message':{'headline':'Cleanup temporary workflows 2026-12-30'},'expectedHeadOid':'','fileChanges':{'deletions':[{'path':p} for p in paths]}}}}
+          last=None
+          for attempt in range(15):
+              try:
+                  payload['variables']['input']['expectedHeadOid']=head()
+                  out=gh_json(['api','graphql','--input','-'],json.dumps(payload))
+                  if out.get('errors'): raise RuntimeError(json.dumps(out['errors'])[:2000])
+                  break
+              except Exception as e:
+                  last=e; print('retry',attempt,str(e)[:500],flush=True); time.sleep(min(30,8+attempt*2))
+          else:
+              raise last
+          print('CLEANUP_COMMIT',out['data']['createCommitOnBranch']['commit'],flush=True)
+          print('CLEANUP_DONE',flush=True)
+          PY
