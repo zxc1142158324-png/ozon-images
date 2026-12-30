@@ -22,6 +22,7 @@ jobs:
           python3 - <<'PY'
           import os, json, zipfile, base64, subprocess, time, urllib.request
           slugs=['komfort-life','cheaper-cheaper','jacky-mart','novus','the-morvn']
+          offsets={'komfort-life':216,'cheaper-cheaper':50}
           repo=os.environ['GITHUB_REPOSITORY']
           def gh_json(args, inp=None):
               r=subprocess.run(['gh']+args, input=inp, capture_output=True, text=True)
@@ -30,29 +31,30 @@ jobs:
           def head():
               return gh_json(['api',f'repos/{repo}/git/ref/heads/main'])['object']['sha']
           query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }'
-          total=0; samples=[]
+          total=266; samples=[]
           for slug in slugs:
               zpath=f'zips/s380-{slug}.zip'
               with zipfile.ZipFile(zpath) as z:
                   names=sorted(n for n in z.namelist() if n.lower().endswith('.jpg'))
-                  print(slug, 'files in zip:', len(names), 'first:', names[0], 'last:', names[-1], flush=True)
+                  print(slug, 'files in zip:', len(names), 'first:', names[0], 'last:', names[-1], 'offset:', offsets.get(slug,0), flush=True)
                   assert len(names)==216, (slug, len(names))
                   bases=[os.path.basename(n) for n in names]
                   assert len(set(bases))==216, slug
                   samples += [f'g2-{slug}/{bases[0]}', f'g2-{slug}/{bases[-1]}']
                   for start in range(0, len(names), 50):
+                      if start < offsets.get(slug,0): continue
                       chunk=names[start:start+50]
                       additions=[{'path':f'g2-{slug}/{os.path.basename(n)}','contents':base64.b64encode(z.read(n)).decode()} for n in chunk]
-                      payload={'query':query,'variables':{'input':{'branch':{'repositoryNameWithOwner':repo,'branchName':'main'},'message':{'headline':f's380 {slug} images batch {start//50+1} ({len(chunk)} files) via release+graphql'},'expectedHeadOid':head(),'fileChanges':{'additions':additions}}}}
+                      payload={'query':query,'variables':{'input':{'branch':{'repositoryNameWithOwner':repo,'branchName':'main'},'message':{'headline':f's380 {slug} images batch {start//50+1} ({len(chunk)} files) via release+graphql'},'expectedHeadOid':'','fileChanges':{'additions':additions}}}}
                       last=None
-                      for attempt in range(3):
+                      for attempt in range(15):
                           try:
+                              payload['variables']['input']['expectedHeadOid']=head()
                               out=gh_json(['api','graphql','--input','-'], json.dumps(payload))
                               if out.get('errors'): raise RuntimeError(json.dumps(out['errors'])[:2000])
                               break
                           except Exception as e:
-                              last=e; print('retry', slug, start, attempt, e, flush=True); time.sleep(5)
-                              payload['variables']['input']['expectedHeadOid']=head()
+                              last=e; print('retry', slug, start, attempt, str(e)[:500], flush=True); time.sleep(min(30,8+attempt*2))
                       else:
                           raise last
                       c=out['data']['createCommitOnBranch']['commit']
