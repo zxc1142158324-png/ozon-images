@@ -1,0 +1,54 @@
+name: tmp-s402-s403-supp
+on:
+  push:
+    paths: ['.github/workflows/tmp-s402-s403-supp.yml']
+permissions:
+  contents: write
+jobs:
+  commit:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, verify and commit via GraphQL
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "zxc1142158324-png/ozon-images"
+          mkdir -p /tmp/z /tmp/x
+          for s in s402 s403; do
+            for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+              gh release download tmp-s402-s403-supp --repo "$GITHUB_REPOSITORY" --pattern "$s-$slug-supp.zip" --dir /tmp/z
+              mkdir -p "/tmp/x/$s-$slug"
+              unzip -o -q "/tmp/z/$s-$slug-supp.zip" -d "/tmp/x/$s-$slug"
+              count=$(find "/tmp/x/$s-$slug" -type f | wc -l)
+              echo "VERIFY $s $slug count=$count"
+              find "/tmp/x/$s-$slug" -type f -printf '%f\n' | sort
+              test "$count" -eq 6
+            done
+          done
+          for s in s402 s403; do
+            for slug in morvn-shop komfort-life cheaper-cheaper jacky-mart novus the-morvn; do
+              dir="/tmp/x/$s-$slug"
+              head=$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)
+              python3 - "$dir" "$s" "$slug" "$head" > /tmp/payload.json <<'PY'
+          import os,sys,json,base64,subprocess
+          d,s,slug,head=sys.argv[1:5]
+          files=[]
+          for root,dirs,names in os.walk(d):
+            for n in sorted(names):
+              p=os.path.join(root,n)
+              assert n.startswith(s+'-'), n
+              files.append({"path":f"g2-{slug}/{n}","contents":base64.b64encode(open(p,'rb').read()).decode()})
+          assert len(files)==6, files
+          print("ADD",s,slug,[f['path'] for f in files],file=sys.stderr)
+          q='mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid url}}}'
+          inp={"branch":{"repositoryNameWithOwner":os.environ['GITHUB_REPOSITORY'],"branchName":"main"},"message":{"headline":f"Add {s} supp images FLAT to g2-{slug} (6 files)"},"expectedHeadOid":head,"fileChanges":{"additions":files}}
+          json.dump({"query":q,"variables":{"input":inp}},sys.stdout)
+          PY
+              gh api graphql --input /tmp/payload.json > /tmp/resp.json
+              cat /tmp/resp.json; echo
+              python3 -c "import json,sys; d=json.load(open('/tmp/resp.json')); assert not d.get('errors'), d; print(d['data']['createCommitOnBranch']['commit'])"
+            done
+          done
+          echo DONE
