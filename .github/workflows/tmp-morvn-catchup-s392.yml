@@ -84,3 +84,4 @@ jobs:
               print('RAW',code,url,flush=True); assert code==200,url
           print('ALL_DONE',total)
           PY
+# retrigger 2026-12-30
