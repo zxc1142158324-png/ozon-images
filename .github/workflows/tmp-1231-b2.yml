@@ -1,0 +1,111 @@
+name: tmp-1231-b2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Download release assets
+        run: gh release download tmp-1231-b2 --repo zxc1142158324-png/ozon-images --pattern 'tmp1231-b-*.zip'
+      - name: Unzip and count
+        run: |
+          ls -lh tmp1231-b-*.zip
+          mkdir -p img
+          for z in tmp1231-b-*.zip; do unzip -o -q "$z" -d img; done
+          total=$(find img -type f | wc -l)
+          echo "total=$total"
+          test "$total" -eq 840
+          for slug in jacky-mart novus the-morvn; do
+            c=$(find img -type f -name "*-$slug-*" | wc -l)
+            echo "$slug $c"
+            test "$c" -eq 280
+          done
+          ls img | sort | head -20
+          ls img | sort | tail -20
+      - name: Upload via GraphQL createCommitOnBranch
+        run: |
+          python3 - <<'PY'
+          import os, json, base64, time, sys, urllib.request, urllib.error
+          from pathlib import Path
+          token = os.environ['GH_TOKEN']
+          slugs = ['jacky-mart','novus','the-morvn']
+          files = sorted([p for p in Path('img').iterdir() if p.is_file()], key=lambda p: p.name)
+          print('files', len(files), flush=True)
+          assert len(files) == 840, len(files)
+          def slug_of(name):
+              hits = [s for s in slugs if ('-' + s + '-') in name]
+              if len(hits) != 1:
+                  raise SystemExit(f'bad slug for {name}: {hits}')
+              return hits[0]
+          for s in slugs:
+              names = [p.name for p in files if slug_of(p.name) == s]
+              print('count', s, len(names), 'first', names[0], 'last', names[-1], flush=True)
+              assert len(names) == 280, (s, len(names))
+              s415 = [n for n in names if n.startswith('s415-')]
+              print('s415', s, len(s415), 'first', s415[0] if s415 else None, 'last', s415[-1] if s415 else None, flush=True)
+          chunks = []
+          cur = []
+          cur_bytes = 0
+          for p in files:
+              sz = p.stat().st_size
+              if cur and (len(cur) >= 60 or cur_bytes + sz > 15*1024*1024):
+                  chunks.append(cur)
+                  cur = []
+                  cur_bytes = 0
+              cur.append(p)
+              cur_bytes += sz
+          if cur:
+              chunks.append(cur)
+          print('chunks', len(chunks), [len(c) for c in chunks], flush=True)
+          def gql(query, variables):
+              body = json.dumps({'query': query, 'variables': variables}).encode()
+              req = urllib.request.Request('https://api.github.com/graphql', data=body, method='POST', headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', 'User-Agent': 'tmp-1231-b2'})
+              try:
+                  with urllib.request.urlopen(req, timeout=300) as r:
+                      return r.status, json.loads(r.read().decode())
+              except urllib.error.HTTPError as e:
+                  raw = e.read().decode(errors='replace')
+                  try:
+                      return e.code, json.loads(raw)
+                  except Exception:
+                      return e.code, {'raw': raw}
+              except Exception as e:
+                  return 0, {'raw': repr(e)}
+          def get_oid():
+              q = 'query { repository(owner: "zxc1142158324-png", name: "ozon-images") { defaultBranchRef { target { oid } } } }'
+              for i in range(5):
+                  status, data = gql(q, {})
+                  if status == 200 and 'errors' not in data:
+                      return data['data']['repository']['defaultBranchRef']['target']['oid']
+                  print('get_oid retry', i, status, json.dumps(data)[:1000], flush=True)
+                  time.sleep(10)
+              raise SystemExit(1)
+          mutation = 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }'
+          done = 0
+          for idx, chunk in enumerate(chunks, 1):
+              additions = []
+              for p in chunk:
+                  additions.append({'path': f"g2-{slug_of(p.name)}/{p.name}", 'contents': base64.b64encode(p.read_bytes()).decode()})
+              for attempt in range(1, 6):
+                  oid = get_oid()
+                  inp = {'branch': {'repositoryNameWithOwner': 'zxc1142158324-png/ozon-images', 'branchName': 'main'}, 'message': {'headline': f'tmp1231-b2 images chunk {idx}'}, 'expectedHeadOid': oid, 'fileChanges': {'additions': additions}}
+                  status, data = gql(mutation, {'input': inp})
+                  if status == 200 and 'errors' not in data and data.get('data', {}).get('createCommitOnBranch', {}).get('commit'):
+                      commit = data['data']['createCommitOnBranch']['commit']
+                      done += len(chunk)
+                      print(f"chunk {idx}/{len(chunks)} ok files {done}/{len(files)} commit {commit['oid']} {commit.get('url','')}", flush=True)
+                      break
+                  err_text = json.dumps(data)
+                  low = err_text.lower()
+                  print(f'chunk {idx} attempt {attempt} failed status={status} expectedHeadOid={oid} response={err_text[:4000]}', flush=True)
+                  retryable = status in (0,409,502,503,504) or 'expectedheadoid' in low or 'head oid' in low or 'does not match' in low or 'not match' in low or 'stale' in low or 'but expected' in low
+                  if retryable and attempt < 5:
+                      time.sleep(10)
+                      continue
+                  raise SystemExit(1)
+          print('ALL DONE', done, flush=True)
+          PY
