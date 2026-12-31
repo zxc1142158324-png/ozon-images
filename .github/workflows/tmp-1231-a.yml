@@ -100,7 +100,7 @@ jobs:
                   err_text = json.dumps(data)
                   low = err_text.lower()
                   print(f'chunk {idx} attempt {attempt} failed status={status} expectedHeadOid={oid} response={err_text[:4000]}', flush=True)
-                  retryable = status in (0,409,502,503,504) or 'expectedheadoid' in low or 'head oid' in low or 'does not match' in low or 'not match' in low or 'stale' in low
+                  retryable = status in (0,409,502,503,504) or 'expectedheadoid' in low or 'head oid' in low or 'does not match' in low or 'not match' in low or 'stale' in low or 'but expected' in low
                   if retryable and attempt < 5:
                       time.sleep(10)
                       continue
