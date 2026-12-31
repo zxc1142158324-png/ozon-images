@@ -24,7 +24,7 @@ jobs:
               count=$(find "/tmp/x/$s-$slug" -type f | wc -l)
               echo "VERIFY $s $slug count=$count"
               find "/tmp/x/$s-$slug" -type f -printf '%f\n' | sort
-              test "$count" -eq 12
+              if [ "$s" = s402 ]; then exp=12; else exp=7; fi; test "$count" -eq "$exp"
             done
           done
           for s in s402 s403; do
@@ -40,10 +40,10 @@ jobs:
               p=os.path.join(root,n)
               assert n.startswith(s+'-'), n
               files.append({"path":f"g2-{slug}/{n}","contents":base64.b64encode(open(p,'rb').read()).decode()})
-          assert len(files)==12, files
+          assert len(files)==(12 if s=='s402' else 7), files
           print("ADD",s,slug,[f['path'] for f in files],file=sys.stderr)
           q='mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid url}}}'
-          inp={"branch":{"repositoryNameWithOwner":os.environ['GITHUB_REPOSITORY'],"branchName":"main"},"message":{"headline":f"Add {s} supp images FLAT to g2-{slug} (12 files)"},"expectedHeadOid":head,"fileChanges":{"additions":files}}
+          inp={"branch":{"repositoryNameWithOwner":os.environ['GITHUB_REPOSITORY'],"branchName":"main"},"message":{"headline":f"Add {s} supp images FLAT to g2-{slug} ({len(files)} files)"},"expectedHeadOid":head,"fileChanges":{"additions":files}}
           json.dump({"query":q,"variables":{"input":inp}},sys.stdout)
           PY
               gh api graphql --input /tmp/payload.json > /tmp/resp.json
