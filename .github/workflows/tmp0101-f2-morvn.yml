@@ -1,0 +1,86 @@
+name: tmp0101-f2-morvn
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Download, unzip and commit via GraphQL
+        run: |
+          set -euo pipefail
+          gh release download tmp0101-f2-morvn -R zxc1142158324-png/ozon-images -p 'tmp0101-f2-morvn-shop.zip' -D /tmp/dl
+          ls -lh /tmp/dl
+          mkdir -p /tmp/imgs
+          unzip -q /tmp/dl/tmp0101-f2-morvn-shop.zip -d /tmp/imgs
+          python3 - <<'PY'
+          import base64, json, os, time, urllib.request, urllib.error
+          from pathlib import Path
+          REPO='zxc1142158324-png/ozon-images'
+          OWNER,NAME=REPO.split('/')
+          TOKEN=os.environ['GITHUB_TOKEN']
+          files=sorted([p for p in Path('/tmp/imgs').iterdir() if p.is_file()])
+          print('files in zip:', len(files), [p.name for p in files[:3]], [p.name for p in files[-3:]], flush=True)
+          assert len(files)==168, len(files)
+          def gql(query, variables):
+              data=json.dumps({'query':query,'variables':variables}).encode()
+              req=urllib.request.Request('https://api.github.com/graphql', data=data, headers={'Authorization':'Bearer '+TOKEN,'Content-Type':'application/json','Accept':'application/vnd.github+json'})
+              try:
+                  with urllib.request.urlopen(req, timeout=300) as r:
+                      return r.status, json.loads(r.read().decode())
+              except urllib.error.HTTPError as e:
+                  body=e.read().decode(errors='replace')
+                  try:
+                      return e.code, json.loads(body)
+                  except Exception:
+                      return e.code, {'raw':body[:2000]}
+          def head_oid():
+              q='query($o:String!,$n:String!){repository(owner:$o,name:$n){ref(qualifiedName:"refs/heads/main"){target{oid}}}}'
+              for i in range(10):
+                  st,res=gql(q,{'o':OWNER,'n':NAME})
+                  if st==200 and 'data' in res:
+                      return res['data']['repository']['ref']['target']['oid']
+                  print('head oid retry',st,res,flush=True); time.sleep(5*(i+1))
+              raise RuntimeError('cannot get head oid')
+          MUT='''mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid url}}}'''
+          def commit(headline, additions=None, deletions=None):
+              for attempt in range(1,16):
+                  oid=head_oid()
+                  fc={}
+                  if additions: fc['additions']=additions
+                  if deletions: fc['deletions']=deletions
+                  inp={'branch':{'repositoryNameWithOwner':REPO,'branchName':'main'},'message':{'headline':headline},'expectedHeadOid':oid,'fileChanges':fc}
+                  st,res=gql(MUT,{'input':inp})
+                  print(headline,'attempt',attempt,'status',st,flush=True)
+                  if st==200 and res.get('data',{}).get('createCommitOnBranch'):
+                      print('committed',res['data']['createCommitOnBranch']['commit'],flush=True)
+                      return
+                  msg=json.dumps(res)[:2000]
+                  print('error:',msg,flush=True)
+                  if st in (502,503,504,429) or 'but expected' in msg or 'expectedHeadOid' in msg or 'Something went wrong' in msg:
+                      time.sleep(min(60,5*attempt)); continue
+                  raise RuntimeError('commit failed '+msg)
+              raise RuntimeError('commit retries exhausted '+headline)
+          chunks=[]; cur=[]; cur_bytes=0
+          for p in files:
+              sz=p.stat().st_size
+              if cur and (len(cur)>=50 or cur_bytes+sz>10*1024*1024):
+                  chunks.append(cur); cur=[]; cur_bytes=0
+              cur.append(p); cur_bytes+=sz
+          if cur: chunks.append(cur)
+          print('chunks:',[(len(c),sum(p.stat().st_size for p in c)) for c in chunks],flush=True)
+          written=0
+          for idx,ch in enumerate(chunks,1):
+              adds=[{'path':'g2-morvn-shop/'+p.name,'contents':base64.b64encode(p.read_bytes()).decode()} for p in ch]
+              commit(f'Add g2-morvn-shop images tmp0101-f2 part {idx}/{len(chunks)}', additions=adds)
+              written+=len(ch)
+              print('written so far',written,flush=True)
+          print('TOTAL_WRITTEN',written,flush=True)
+          assert written==168
+          commit('Remove tmp0101-f2-morvn workflow', deletions=[{'path':'.github/workflows/tmp0101-f2-morvn.yml'}])
+          print('WORKFLOW_SELF_DELETED',flush=True)
+          PY
