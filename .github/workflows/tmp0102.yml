@@ -1,0 +1,103 @@
+name: tmp0102
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Process all tmp0102 release assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, re, base64, time, zipfile, sys, subprocess, urllib.request, urllib.error
+          TOKEN=os.environ['GITHUB_TOKEN']; REPO=os.environ['REPO']
+          OWNER,NAME=REPO.split('/')
+          API='https://api.github.com'
+          def req(url, data=None, method=None):
+              h={'Authorization':'Bearer '+TOKEN,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'tmp0102'}
+              body=json.dumps(data).encode() if data is not None else None
+              if body: h['Content-Type']='application/json'
+              r=urllib.request.Request(url,data=body,headers=h,method=method or ('POST' if body else 'GET'))
+              try:
+                  with urllib.request.urlopen(r,timeout=120) as resp:
+                      return json.loads(resp.read().decode())
+              except urllib.error.HTTPError as e:
+                  raise RuntimeError(f'HTTP {e.code} {url}: {e.read().decode()[:2000]}')
+          def gql(query, variables):
+              out=req(API+'/graphql',{'query':query,'variables':variables})
+              if out.get('errors'):
+                  raise RuntimeError('GraphQL errors: '+json.dumps(out['errors'])[:3000])
+              return out['data']
+          def head_oid():
+              d=gql('query($o:String!,$n:String!){repository(owner:$o,name:$n){ref(qualifiedName:"main"){target{oid}}}}',{'o':OWNER,'n':NAME})
+              return d['repository']['ref']['target']['oid']
+          def existing(dirpath):
+              d=gql('query($o:String!,$n:String!,$e:String!){repository(owner:$o,name:$n){object(expression:$e){... on Tree{entries{name type}}}}}',{'o':OWNER,'n':NAME,'e':'main:'+dirpath})
+              obj=d['repository']['object']
+              if not obj: return set()
+              return {e['name'] for e in obj.get('entries') or [] if e['type']=='blob'}
+          MUT='mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid url}}}'
+          def commit_chunk(additions, headline):
+              for attempt in range(1,8):
+                  inp={'branch':{'repositoryNameWithOwner':REPO,'branchName':'main'},'message':{'headline':headline},'expectedHeadOid':head_oid(),'fileChanges':{'additions':additions}}
+                  try:
+                      d=gql(MUT,{'input':inp})
+                      c=d['createCommitOnBranch']['commit']
+                      print('COMMIT',c['oid'],headline,flush=True)
+                      return c['oid']
+                  except Exception as ex:
+                      msg=str(ex)
+                      print(f'commit attempt {attempt} failed: {msg[:1000]}',flush=True)
+                      if attempt==7: raise
+                      time.sleep(5*attempt)
+          rel=req(f'{API}/repos/{REPO}/releases/tags/tmp0102')
+          assets=sorted([a for a in rel.get('assets',[]) if a['name'].lower().endswith('.zip')],key=lambda a:a['name'])
+          print('ASSETS',[a['name'] for a in assets],flush=True)
+          if not assets: raise SystemExit('no zip assets on release tmp0102')
+          summary=[]; failures=[]
+          for asset in assets:
+              fname=asset['name']
+              m=re.match(r'^[^-]+-f\d+-(.+)\.zip$',fname,re.I) or re.match(r'^tmp0102-(.+)\.zip$',fname,re.I)
+              if not m: raise SystemExit('cannot parse slug from '+fname)
+              slug=m.group(1); dirpath='g2-'+slug
+              local='/tmp/'+fname
+              subprocess.run(['curl','-fL','--retry','3','-H','Authorization: Bearer '+TOKEN,'-H','Accept: application/octet-stream','-o',local,asset['url']],check=True)
+              zf=zipfile.ZipFile(local)
+              entries=[]
+              for info in zf.infolist():
+                  base=info.filename.rstrip('/').split('/')[-1]
+                  if info.is_dir() or not base or base=='.DS_Store' or '__MACOSX' in info.filename: continue
+                  entries.append((base,info.filename))
+              entries.sort()
+              names=[b for b,_ in entries]
+              if len(names)!=len(set(names)): raise SystemExit('duplicate basenames in '+fname)
+              before=existing(dirpath)
+              todo=[(b,p) for b,p in entries if b not in before]
+              skipped=len(entries)-len(todo)
+              print(f'BUNDLE {fname} slug={slug} dir={dirpath} total={len(entries)} skipped_existing={skipped} todo={len(todo)}',flush=True)
+              print('FILES '+' '.join(names),flush=True)
+              uploaded=0
+              for i in range(0,len(todo),50):
+                  chunk=todo[i:i+50]
+                  additions=[{'path':dirpath+'/'+b,'contents':base64.b64encode(zf.read(p)).decode()} for b,p in chunk]
+                  commit_chunk(additions,f'tmp0102 {slug} {i//50+1} ({len(chunk)} files)')
+                  uploaded+=len(chunk)
+                  print(f'PROGRESS {slug} uploaded={uploaded}/{len(todo)}',flush=True)
+              after=existing(dirpath)
+              present=sum(1 for b in names if b in after)
+              line=f'RESULT bundle={fname} dir={dirpath} total={len(entries)} skipped_existing={skipped} uploaded={uploaded} present_matching={present} dir_total_entries={len(after)}'
+              print(line,flush=True); summary.append(line)
+              if present!=len(entries): failures.append(line)
+          sp=os.environ.get('GITHUB_STEP_SUMMARY')
+          if sp:
+              with open(sp,'a') as f:
+                  f.write('## tmp0102\n\n'+'\n'.join('- '+s for s in summary)+'\n')
+          if failures: raise SystemExit('verification failed: '+'; '.join(failures))
+          print('ALL_DONE',flush=True)
+          PY
