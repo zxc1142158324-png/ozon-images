@@ -1,67 +1,9 @@
 name: tmp0103-prep474-503-3
-on:
-  workflow_dispatch:
-permissions:
-  contents: write
+on: workflow_dispatch
+permissions: {contents: write}
 jobs:
   run:
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
+    env: {GH_TOKEN: "${{ github.token }}"}
     steps:
-      - name: Download, unzip flat, commit via GraphQL
-        shell: python
-        run: |
-          import os, re, io, json, base64, zipfile, urllib.request, urllib.parse
-          repo = os.environ['GITHUB_REPOSITORY']
-          token = os.environ['GH_TOKEN']
-                    def req(url, data=None, method=None):
-                        r = urllib.request.Request(url, data=data, method=method)
-                        r.add_header('Authorization', 'Bearer ' + token)
-                        r.add_header('Accept', 'application/vnd.github+json')
-                        if data:
-                            r.add_header('Content-Type', 'application/json')
-                        with urllib.request.urlopen(r) as resp:
-                            body = resp.read()
-                            return json.loads(body) if body else None
-                              rel = req(f'https://api.github.com/repos/{repo}/releases/tags/tmp0103-prep474-503-3')
-                              for asset in rel['assets']:
-                                  m = re.fullmatch(r'tmp0103-prep474-503-3-(.+)\.zip', asset['name'])
-                                  if not m:
-                                      continue
-                                  slug = m.group(1)
-                                  print('asset', asset['name'], '->', 'g2-' + slug, flush=True)
-                                  r = urllib.request.Request(asset['url'])
-                                  r.add_header('Authorization', 'Bearer ' + token)
-                                  r.add_header('Accept', 'application/octet-stream')
-                                  with urllib.request.urlopen(r) as resp:
-                                      data = resp.read()
-                                  additions = []
-                                  with zipfile.ZipFile(io.BytesIO(data)) as z:
-                                      for info in z.infolist():
-                                          if info.is_dir():
-                                              continue
-                                          name = info.filename.rstrip('/').split('/')[-1]
-                                          if not name:
-                                              continue
-                                          path = f'g2-{slug}/{name}'
-                                          additions.append({'path': path, 'contents': base64.b64encode(z.read(info)).decode()})
-                                  print('files', len(additions), flush=True)
-                                  for i in range(0, len(additions), 25):
-                                      chunk = additions[i:i+25]
-                                      ref = req(f'https://api.github.com/repos/{repo}/git/ref/heads/main')
-                                      head = ref['object']['sha']
-                                      payload = {
-                                          'query': 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }',
-                                          'variables': {'input': {
-                                              'branch': {'repositoryNameWithOwner': repo, 'branchName': 'main'},
-                                              'message': {'headline': f'Add g2-{slug} images prep474-503 batch3'},
-                                              'fileChanges': {'additions': chunk},
-                                              'expectedHeadOid': head,
-                                          }},
-                                      }
-                                      out = req('https://api.github.com/graphql', data=json.dumps(payload).encode(), method='POST')
-                                      if out.get('errors'):
-                                          raise RuntimeError(str(out['errors']))
-                                      print('committed', slug, i, out['data']['createCommitOnBranch']['commit']['oid'], flush=True)
-                              print('DONE')
+      - run: python3 -c "import urllib.request; s=urllib.request.urlopen('https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/b6b0d47e66aacc9667ee6167c3c58c81994ff720/.github/workflows/tmp0103-prep474-503-2.yml').read().decode(); s=s.split('run: |',1)[1]; lines=[l[10:] if l.startswith(' '*10) else l for l in s.splitlines()[1:]]; exec(chr(10).join(lines).replace('prep474-503-2','prep474-503-3'))"
