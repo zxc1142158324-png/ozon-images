@@ -1,0 +1,17 @@
+name: tmp0103-prep474-503-5
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/zxc1142158324-png/ozon-images/contents/.github/workflows/tmp0103-prep474-503-2.yml?ref=b6b0d47e66aacc9667ee6167c3c58c81994ff720" -o prev.yml
+          awk '/^        run: \|/{f=1;next} f{sub(/^          /,"");print}' prev.yml > run.sh
+          sed -i 's/prep474-503-2/prep474-503-5/g; s/batch2/batch5/g' run.sh
+          bash run.sh
