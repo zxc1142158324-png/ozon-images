@@ -1,0 +1,58 @@
+name: tmp0103b
+on:
+  push:
+    paths: ['.github/workflows/tmp0103b.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re,subprocess,zipfile,base64,time
+          rel=json.loads(subprocess.check_output(['gh','api','repos/zxc1142158324-png/ozon-images/releases/tags/tmp0103b']))
+          adds=[]
+          seen=set()
+          for a in rel['assets']:
+            m=re.fullmatch(r'tmp0103-s470-473-b-(.+)\.zip',a['name'])
+            if not m: continue
+            slug=m.group(1)
+            subprocess.check_call(['gh','release','download','tmp0103b','-R','zxc1142158324-png/ozon-images','-p',a['name'],'-D','/tmp/z','--clobber'])
+            z=zipfile.ZipFile('/tmp/z/'+a['name'])
+            c=0
+            for n in z.namelist():
+              if n.endswith('/'): continue
+              base=os.path.basename(n)
+              if not base: continue
+              path=f'g2-{slug}/{base}'
+              if path in seen or os.path.exists(path): continue
+              seen.add(path)
+              adds.append((path,z.read(n)))
+              c+=1
+            print(a['name'],slug,c)
+          print('total',len(adds))
+          assert len([a for a in rel['assets'] if re.fullmatch(r'tmp0103-s470-473-b-(.+)\.zip',a['name'])])==6
+          batches=[];batch=[];s=0
+          for p,d in adds:
+            if batch and (len(batch)>=60 or s+len(d)>9000000):
+              batches.append(batch);batch=[];s=0
+            batch.append((p,d));s+=len(d)
+          if batch: batches.append(batch)
+          for i,b in enumerate(batches):
+            for attempt in range(12):
+              oid=subprocess.check_output(['gh','api','repos/zxc1142158324-png/ozon-images/git/ref/heads/main','-q','.object.sha']).decode().strip()
+              q='mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid}}}'
+              inp={'branch':{'repositoryNameWithOwner':'zxc1142158324-png/ozon-images','branchName':'main'},'message':{'headline':'Add tmp0103b images'},'expectedHeadOid':oid,'fileChanges':{'additions':[{'path':p,'contents':base64.b64encode(d).decode()} for p,d in b]}}
+              open('/tmp/in.json','w').write(json.dumps({'query':q,'variables':{'input':inp}}))
+              r=subprocess.run(['gh','api','graphql','--input','/tmp/in.json'],capture_output=True,text=True)
+              print(i,len(b),r.returncode,r.stdout[:300],r.stderr[:300])
+              if r.returncode==0 and '"errors"' not in r.stdout: break
+              time.sleep(5)
+            else:
+              raise SystemExit('commit failed')
+          PY
