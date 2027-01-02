@@ -1,0 +1,15 @@
+name: tmp0103-prep474-503-6
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: run
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          ref=b6b0d47e66aacc9667ee6167c3c58c81994ff720
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/tmp0103-prep474-503-2.yml?ref=$ref" -H 'Accept: application/vnd.github.raw+json' > /tmp/src.yml
+          sed -n '/^ *run: |$/,$p' /tmp/src.yml | tail -n +2 | sed 's/^          //' | sed 's/prep474-503-2/prep474-503-6/g; s/batch2/batch6/g' > /tmp/tmp0103-prep474-503-6.sh
+          bash /tmp/tmp0103-prep474-503-6.sh
